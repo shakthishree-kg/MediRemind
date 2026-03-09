@@ -57,7 +57,7 @@ export default function DashboardPage() {
     const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || "demo-staff-001")
 
     try {
-      // Add two different medicines for the demo to show the list functionality
+      // Add two separate medicine documents for the demo
       await Promise.all([
         addDoc(collection(db, "medicineSchedules"), {
           patientId: patientId,
@@ -87,7 +87,7 @@ export default function DashboardPage() {
 
       toast({ 
         title: "Demo Started", 
-        description: `2 medicines scheduled for ${hhmm}. The chime will play for 30 seconds shortly.`,
+        description: `2 medicines scheduled for ${hhmm}. A chime will play for 30 seconds listing both.`,
       })
     } catch (e: any) {
       console.error("Demo failed:", e)
@@ -118,7 +118,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex gap-2">
               <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10 h-12">
-                 {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Test Alert (2 Meds)
+                 {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Demo: Notify 2 Meds Now
               </Button>
               <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm h-12">
                 <Link href="/patients/add"><Plus className="h-5 w-5 mr-2" /> Add Patient</Link>
@@ -128,7 +128,7 @@ export default function DashboardPage() {
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>As staff, you can use <b>"Test Alert"</b> to schedule two test medications for yourself to verify the multi-medicine list notification works.</p>
+            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications. The notification chime will play for 30 seconds and list both medicines clearly.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -177,7 +177,7 @@ export default function DashboardPage() {
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medicines. A 30-second chime will play, listing both medicines clearly.</p>
+          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medicines. A 30-second chime will play, listing both medicines clearly in the alert.</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
@@ -196,7 +196,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="divide-y divide-muted/50">
-                {patientMeds.sort((a,b) => a.scheduledTimes[0].localeCompare(b.scheduledTimes[0])).map((med) => (
+                {patientMeds.sort((a,b) => (a.scheduledTimes?.[0] || "").localeCompare(b.scheduledTimes?.[0] || "")).map((med) => (
                   <div key={med.id} className="flex items-center p-6 hover:bg-accent/30 transition-all group">
                     <div className="h-14 w-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-secondary mr-6 group-hover:scale-110 transition-transform border">
                       <Pill className="h-7 w-7" />
@@ -211,7 +211,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="text-right font-bold text-2xl text-primary flex items-center">
                       <Clock className="h-5 w-5 mr-2 text-secondary" />
-                      {med.scheduledTimes[0]}
+                      {med.scheduledTimes?.[0] || "No time set"}
                     </div>
                   </div>
                 ))}
