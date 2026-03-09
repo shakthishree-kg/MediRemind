@@ -36,13 +36,13 @@ export default function DashboardPage() {
   // Determine which patient ID to use for the view
   const targetPatientId = hiProfile ? null : (patientSessionId || user?.uid)
   
-  const patientProfileRef = useMemoFirebase(() => (targetPatientId && db) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db])
+  const patientProfileRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
   const { data: patientProfile, isLoading: isPatientProfileLoading } = useDoc(patientProfileRef)
 
   const medsQuery = useMemoFirebase(() => {
-    if (!targetPatientId || hiProfile || !db) return null
+    if (!user || !targetPatientId || hiProfile || !db) return null
     return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
-  }, [targetPatientId, hiProfile, db])
+  }, [user, targetPatientId, hiProfile, db])
   const { data: patientMeds } = useCollection(medsQuery)
 
   if (isUserLoading || isHiLoading || isPatientsLoading || isPatientProfileLoading) {
