@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -20,7 +21,8 @@ const PasswordInput = ({
   showPassword, 
   setShowPassword, 
   showHint = false,
-  autoComplete = "current-password"
+  autoComplete = "current-password",
+  id
 }: { 
   value: string, 
   onChange: (v: string) => void, 
@@ -28,12 +30,14 @@ const PasswordInput = ({
   showPassword: boolean,
   setShowPassword: (v: boolean) => void,
   showHint?: boolean,
-  autoComplete?: string
+  autoComplete?: string,
+  id: string
 }) => (
   <div className="space-y-1">
     <div className="relative">
       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
       <Input
+        id={id}
         type={showPassword ? "text" : "password"}
         placeholder={placeholder}
         value={value}
@@ -70,6 +74,7 @@ export default function LoginPage() {
   
   // Patient State
   const [patientIdInput, setPatientIdInput] = useState("")
+  const [patientNameInput, setPatientNameInput] = useState("")
   
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -160,15 +165,28 @@ export default function LoginPage() {
 
   const handlePatientLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!patientIdInput) return
+    if (!patientIdInput || !patientNameInput) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please enter both your name and Access ID.",
+      })
+      return
+    }
     
     setLoading(true)
     try {
       const patientDoc = await getDoc(doc(db, "patients", patientIdInput))
       if (patientDoc.exists()) {
-        await signInAnonymously(auth)
-        localStorage.setItem("mediremind_patient_id", patientIdInput)
-        router.push("/dashboard")
+        const patientData = patientDoc.data()
+        // Case-insensitive name verification
+        if (patientData.name.toLowerCase().trim() === patientNameInput.toLowerCase().trim()) {
+          await signInAnonymously(auth)
+          localStorage.setItem("mediremind_patient_id", patientIdInput)
+          router.push("/dashboard")
+        } else {
+          throw new Error("Patient name does not match the provided ID.")
+        }
       } else {
         throw new Error("Patient ID not found. Please contact your Hospital Incharge.")
       }
@@ -213,6 +231,20 @@ export default function LoginPage() {
             <TabsContent value="patient">
               <form onSubmit={handlePatientLogin} className="space-y-4">
                 <div className="space-y-2">
+                  <label className="text-sm font-semibold text-primary/80">Full Name</label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                      placeholder="e.g. Jane Doe"
+                      value={patientNameInput}
+                      onChange={(e) => setPatientNameInput(e.target.value)}
+                      required
+                      autoComplete="name"
+                      className="pl-10 h-12 bg-muted/30 border-none"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
                   <label className="text-sm font-semibold text-primary/80">Patient Access ID</label>
                   <div className="relative">
                     <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -221,12 +253,12 @@ export default function LoginPage() {
                       value={patientIdInput}
                       onChange={(e) => setPatientIdInput(e.target.value)}
                       required
-                      autoComplete="username"
+                      autoComplete="off"
                       className="pl-10 h-12 bg-muted/30 border-none"
                     />
                   </div>
                   <p className="text-xs text-muted-foreground font-medium bg-accent/50 p-2 rounded-md mt-2">
-                    Enter the unique ID provided by your hospital staff.
+                    Enter the unique ID and your registered name to access your schedule.
                   </p>
                 </div>
                 <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary shadow-sm">
@@ -249,6 +281,7 @@ export default function LoginPage() {
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
+                          id="login-email"
                           type="email"
                           placeholder="staff@hospital.com"
                           value={loginEmail}
@@ -262,6 +295,7 @@ export default function LoginPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Password</label>
                       <PasswordInput 
+                        id="login-password"
                         value={loginPassword} 
                         onChange={setLoginPassword} 
                         placeholder="••••••••" 
@@ -283,11 +317,12 @@ export default function LoginPage() {
                       <div className="relative">
                         <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
+                          id="register-name"
                           placeholder="Dr. Smith"
                           value={registerName}
                           onChange={(e) => setRegisterName(e.target.value)}
                           required
-                          autoComplete="name"
+                          autoComplete="off"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -297,12 +332,13 @@ export default function LoginPage() {
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
+                          id="register-email"
                           type="email"
                           placeholder="staff@hospital.com"
                           value={registerEmail}
                           onChange={(e) => setRegisterEmail(e.target.value)}
                           required
-                          autoComplete="email"
+                          autoComplete="off"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -310,6 +346,7 @@ export default function LoginPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Create Password</label>
                       <PasswordInput 
+                        id="register-password"
                         value={registerPassword} 
                         onChange={setRegisterPassword} 
                         placeholder="••••••••" 

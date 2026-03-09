@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react"
 import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase"
 import { toast } from "@/hooks/use-toast"
-import { Pill } from "lucide-react"
+import { Pill, Hash } from "lucide-react"
 import { collection, query, where } from "firebase/firestore"
 
 export function NotificationManager() {
@@ -36,16 +36,28 @@ export function NotificationManager() {
           lastNotifiedMinute.current = currentHHMM
           playNotificationSound()
           
-          medsToTake.forEach((m) => {
-            toast({
-              title: "Time for Medication!",
-              description: `Please take ${m.dosage} of ${m.medicineName}.`,
-              action: (
-                <div className="flex items-center gap-2 text-secondary">
-                  <Pill className="h-4 w-4" />
-                </div>
-              ),
-            })
+          // Construct combined notification message
+          toast({
+            title: "Time for Medication!",
+            description: (
+              <div className="space-y-2 mt-2">
+                {medsToTake.map((m, idx) => (
+                  <div key={idx} className="flex flex-col border-l-2 border-secondary pl-2 py-1">
+                    <span className="font-bold text-primary">{m.medicineName}</span>
+                    <span className="text-xs text-muted-foreground flex items-center gap-2">
+                       <span>{m.dosage}</span>
+                       <span>•</span>
+                       <span className="flex items-center gap-0.5"><Hash className="h-3 w-3" /> {m.tabletCount || 1} tablets</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ),
+            action: (
+              <div className="flex items-center gap-2 text-secondary">
+                <Pill className="h-5 w-5" />
+              </div>
+            ),
           })
         }
       }

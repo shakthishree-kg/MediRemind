@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -5,7 +6,7 @@ import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { collection, query, where, doc } from "firebase/firestore"
-import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle } from "lucide-react"
+import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
@@ -153,10 +154,10 @@ export default function DashboardPage() {
                     </div>
                     <div className="flex-1">
                       <h4 className="font-bold text-xl text-primary">{med.medicineName}</h4>
-                      <p className="text-muted-foreground text-sm flex items-center gap-2">
+                      <p className="text-muted-foreground text-sm flex items-center gap-3">
                         <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded-md font-medium">{med.dosage}</span>
                         <span>•</span>
-                        <span>{med.frequency}</span>
+                        <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {med.tabletCount || 1} tablets</span>
                       </p>
                     </div>
                     <div className="text-right">

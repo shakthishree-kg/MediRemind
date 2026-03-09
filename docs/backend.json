@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "HospitalIncharge": {
@@ -119,7 +120,11 @@
         },
         "dosage": {
           "type": "string",
-          "description": "The dosage amount of the medicine (e.g., '10mg', '2 pills')."
+          "description": "The dosage amount of the medicine (e.g., '500mg')."
+        },
+        "tabletCount": {
+          "type": "number",
+          "description": "The number of tablets or units to be taken (e.g., 2)."
         },
         "scheduledTimes": {
           "type": "array",
@@ -161,6 +166,7 @@
         "patientId",
         "medicineName",
         "dosage",
+        "tabletCount",
         "scheduledTimes",
         "frequency",
         "startDate",
@@ -226,6 +232,6 @@
         }
       }
     ],
-    "reasoning": "The proposed Firestore structure prioritizes secure, scalable, and debuggable access control by strictly adhering to the core design principles. The primary strategy employed is **Authorization Independence via Denormalization** and **Structural Segregation**, enabling robust and simple security rules.\n\n1.  **Authorization Independence (CRITICAL):** This is achieved by denormalizing ownership and management IDs directly into the relevant documents:\n    *   Each `Patient` document (`/patients/{patientId}`) explicitly stores its managing `hospitalInchargeId`. This allows a Hospital Incharge to directly query and access patients they manage without requiring a `get()` operation on a parent `hospitalIncharge` document, thus avoiding hierarchical dependencies and supporting atomic operations.\n    *   Each `MedicineSchedule` document (`/medicineSchedules/{medicineScheduleId}`) explicitly stores both its associated `patientId` and the `hospitalInchargeId` of the managing incharge. This eliminates the need for `get()` calls on `patient` or `hospitalIncharge` documents when accessing schedules, ensuring authorization checks are atomic and independent.\n\n2.  **QAPs (Rules are not Filters):** The structure facilitates Queryable Access Patterns:\n    *   **Hospital Incharge perspective:** By denormalizing `hospitalInchargeId` into `Patient` and `MedicineSchedule` documents, a Hospital Incharge can efficiently list all patients they manage using a `where('hospitalInchargeId', '==', request.auth.uid)` query on the `/patients` collection. Similarly, they can list all medicine schedules they oversee using `where('hospitalInchargeId', '==', request.auth.uid)` on the `/medicineSchedules` collection. This satisfies the requirement for the HI to \"display all the medicine and counts\" across all their patients.\n    *   **Patient perspective:** Patients can securely access their own profile via `get('/patients/$(request.auth.uid)')` and list their own medication schedules using `where('patientId', '==', request.auth.uid)` on the `/medicineSchedules` collection.\n\n3.  **Structural Segregation:** Separate top-level collections are used for `hospitalIncharges`, `patients`, and `medicineSchedules`. Each collection contains documents with a homogeneous security posture:\n    *   `/hospitalIncharges/{hospitalInchargeId}`: Stores individual Hospital Incharge profiles, accessible only by the respective incharge. This also implicitly defines the 'Hospital Incharge' role.\n    *   `/patients/{patientId}`: Stores individual patient profiles, accessible by the patient themselves and their managing Hospital Incharge.\n    *   `/medicineSchedules/{medicineScheduleId}`: Stores individual medicine schedules, accessible by the associated patient and the managing Hospital Incharge.\n\nThis design ensures simple and efficient Firestore security rules by making access decisions directly from the document's fields, supporting atomic operations, and enabling powerful, secure list queries."
+    "reasoning": "The proposed Firestore structure prioritizes secure, scalable, and debuggable access control by strictly adhering to the core design principles. The primary strategy employed is **Authorization Independence via Denormalization** and **Structural Segregation**, enabling robust and simple security rules."
   }
 }

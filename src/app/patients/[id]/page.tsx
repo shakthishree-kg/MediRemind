@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
-import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3 } from "lucide-react"
+import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "@/hooks/use-toast"
 
@@ -21,7 +21,7 @@ export default function PatientDetailHI() {
   const router = useRouter()
   
   const [isAdding, setIsAdding] = useState(false)
-  const [newMed, setNewMed] = useState({ name: "", dosage: "", time: "08:00" })
+  const [newMed, setNewMed] = useState({ name: "", dosage: "", time: "08:00", tabletCount: "1" })
   
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [editForm, setEditForm] = useState({ name: "", pictureUrl: "" })
@@ -57,12 +57,18 @@ export default function PatientDetailHI() {
 
   const handleAddMed = async () => {
     if (!user || !id || !db) return
+    if (!newMed.name || !newMed.dosage || !newMed.tabletCount) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Please fill all required fields." })
+      return
+    }
+
     try {
       await addDoc(collection(db, "medicineSchedules"), {
         patientId: id,
         hospitalInchargeId: user.uid,
         medicineName: newMed.name,
         dosage: newMed.dosage,
+        tabletCount: Number(newMed.tabletCount),
         scheduledTimes: [newMed.time],
         frequency: "daily",
         startDate: new Date().toISOString().split('T')[0],
@@ -71,7 +77,7 @@ export default function PatientDetailHI() {
       })
       toast({ title: "Medication Added" })
       setIsAdding(false)
-      setNewMed({ name: "", dosage: "", time: "08:00" })
+      setNewMed({ name: "", dosage: "", time: "08:00", tabletCount: "1" })
     } catch (e: any) {
       toast({ variant: "destructive", title: "Failed to add", description: e.message })
     }
@@ -174,13 +180,22 @@ export default function PatientDetailHI() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Time</Label>
+                    <Label>Tablets / Dose</Label>
                     <Input 
-                      type="time" 
-                      value={newMed.time} 
-                      onChange={e => setNewMed({...newMed, time: e.target.value})} 
+                      type="number"
+                      min="1"
+                      value={newMed.tabletCount} 
+                      onChange={e => setNewMed({...newMed, tabletCount: e.target.value})} 
                     />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Time</Label>
+                  <Input 
+                    type="time" 
+                    value={newMed.time} 
+                    onChange={e => setNewMed({...newMed, time: e.target.value})} 
+                  />
                 </div>
               </div>
               <DialogFooter>
@@ -208,7 +223,11 @@ export default function PatientDetailHI() {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-bold text-xl text-primary">{med.medicineName}</h4>
-                  <p className="text-muted-foreground text-sm">{med.dosage} • {med.frequency}</p>
+                  <p className="text-muted-foreground text-sm flex items-center gap-3">
+                    <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)</span>
+                    <span>•</span>
+                    <span>{med.dosage}</span>
+                  </p>
                 </div>
                 <div className="flex items-center gap-6">
                   <div className="flex items-center text-2xl font-bold text-primary">
