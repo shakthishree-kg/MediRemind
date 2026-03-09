@@ -83,32 +83,32 @@ export function NotificationManager() {
                 <div className="flex items-center gap-2 text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-md w-fit">
                   <BellRing className="h-3.5 w-3.5 text-secondary" /> Due Now: {currentHHMM}
                 </div>
-                <div className="grid gap-2 max-h-[200px] overflow-y-auto pr-1">
+                <div className="grid gap-2 max-h-[240px] overflow-y-auto pr-1">
                   {medsToTake.map((m) => (
-                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-3 py-1.5 bg-muted/30 rounded-r-sm">
+                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-3 py-2 bg-muted/40 rounded-r-sm shadow-sm">
                       <div className="font-bold text-sm text-primary flex items-center gap-2">
                         <Pill className="h-3.5 w-3.5 text-secondary" /> 
                         <span className="truncate">{m.medicineName || "Medicine"}</span>
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground font-semibold">
-                         <span className="bg-secondary/15 text-secondary px-1.5 py-0.5 rounded">{m.dosage || "N/A"}</span>
+                      <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground font-semibold">
+                         <span className="bg-secondary/20 text-secondary-foreground px-1.5 py-0.5 rounded border border-secondary/10">{m.dosage || "N/A"}</span>
                          <span>•</span>
                          <span className="flex items-center gap-1 text-primary/80"><Hash className="h-2.5 w-2.5" /> {m.tabletCount || 1} unit(s)</span>
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="text-[10px] text-muted-foreground italic border-t pt-2">
-                  Chime will play until you click "Stop Sound".
+                <div className="text-[10px] text-muted-foreground italic border-t pt-2 font-medium">
+                  Sound will play and alert will stay until you click "Stop Sound".
                 </div>
               </div>
             ),
             action: (
-              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-primary text-white hover:bg-primary/90">
+              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-primary text-white hover:bg-primary/90 font-bold border-none">
                 <VolumeX className="h-4 w-4 mr-1" /> Stop Sound
               </ToastAction>
             ),
-            duration: 1000000, // Very long duration so it stays visible
+            duration: 3600000, // 1 hour duration to ensure it stays until user clicks Stop
           })
         }
       }
@@ -131,8 +131,6 @@ export function NotificationManager() {
       
       Tone.getTransport().start()
       activeLoopRef.current = loop
-      
-      // Removed the 30-second timeout so it plays indefinitely until manually stopped.
     } catch (e) { 
       console.error("Audio playback failed", e) 
     }
