@@ -14,13 +14,22 @@ export function NotificationManager() {
   const db = useFirestore()
   const { toast, dismiss } = useToast()
   
-  // Track specific medication IDs and the minute to prevent duplicate alerts
+  // State for patient ID from storage
+  const [patientSessionId, setPatientSessionId] = useState<string | null>(null)
+  
+  // Track notified IDs to prevent repeated triggers for the same med in the same minute
   const notifiedMinuteRef = useRef<string | null>(null)
   const notifiedIdsRef = useRef<Set<string>>(new Set())
   
   const activeLoopRef = useRef<Tone.Loop | null>(null)
   const activeSynthRef = useRef<Tone.PolySynth | null>(null)
   const currentToastId = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setPatientSessionId(localStorage.getItem("mediremind_patient_id"))
+    }
+  }, [])
 
   // Global gesture listener to unlock the Web Audio context
   useEffect(() => {
@@ -41,7 +50,6 @@ export function NotificationManager() {
     }
   }, [])
 
-  const patientSessionId = typeof window !== "undefined" ? localStorage.getItem("mediremind_patient_id") : null
   const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile } = useDoc(hiRef)
 
@@ -75,16 +83,16 @@ export function NotificationManager() {
   }, [dismiss])
 
   const playNotificationSound = useCallback(async () => {
-    if (Tone.getContext().state !== "running") {
-      await Tone.start()
-    }
-    
-    if (activeLoopRef.current) {
-      activeLoopRef.current.stop()
-      activeLoopRef.current.dispose()
-    }
-    
     try {
+      if (Tone.getContext().state !== "running") {
+        await Tone.start()
+      }
+      
+      if (activeLoopRef.current) {
+        activeLoopRef.current.stop()
+        activeLoopRef.current.dispose()
+      }
+      
       const synth = new Tone.PolySynth(Tone.Synth, {
         oscillator: { type: "triangle" },
         envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1 }
@@ -122,11 +130,13 @@ export function NotificationManager() {
       })
 
       if (dueMeds.length > 0) {
-        // Only trigger if there are NEW meds to notify that haven't been seen this minute
+        // Find meds that haven't triggered an alert yet this minute
         const newMedsToNotify = dueMeds.filter(m => !notifiedIdsRef.current.has(m.id))
         
         if (newMedsToNotify.length > 0) {
           newMedsToNotify.forEach(m => notifiedIdsRef.current.add(m.id))
+          
+          // Only play sound and show toast if not already showing one for this batch
           playNotificationSound()
           
           if (currentToastId.current) {
