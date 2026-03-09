@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Pill, Hash, BellRing, VolumeX, AlertCircle } from "lucide-react"
 import { collection, query, where, doc } from "firebase/firestore"
 import { ToastAction } from "@/components/ui/toast"
+import { Button } from "@/components/ui/button"
 
 export function NotificationManager() {
   const { user, isUserLoading } = useUser()
@@ -32,7 +33,6 @@ export function NotificationManager() {
         } catch (e) {
           console.error("Failed to start Tone.js:", e)
         }
-        // Keep listening but mark as started
       }
     };
     window.addEventListener("mousedown", unlockAudio)
@@ -49,11 +49,9 @@ export function NotificationManager() {
 
   const medsQuery = useMemoFirebase(() => {
     if (!db || !user || isUserLoading) return null
-    // If staff, monitor all active meds assigned by them
     if (hiProfile) {
       return query(collection(db, "medicineSchedules"), where("hospitalInchargeId", "==", user.uid), where("isActive", "==", true))
     }
-    // If patient, monitor their own meds
     const targetId = patientSessionId || user.uid
     return targetId ? query(collection(db, "medicineSchedules"), where("patientId", "==", targetId), where("isActive", "==", true)) : null
   }, [user, isUserLoading, hiProfile, patientSessionId, db])
@@ -79,12 +77,10 @@ export function NotificationManager() {
   }, [dismiss])
 
   const playNotificationSound = useCallback(async () => {
-    // Ensure Tone is started
     if (Tone.getContext().state !== "running") {
       await Tone.start()
     }
     
-    // Stop any existing sound
     if (activeLoopRef.current) {
       activeLoopRef.current.stop()
       activeLoopRef.current.dispose()
@@ -116,30 +112,23 @@ export function NotificationManager() {
       const now = new Date()
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
-      // Reset the notified set if the minute has changed
       if (notifiedMinuteRef.current !== currentHHMM) {
         notifiedIdsRef.current.clear()
         notifiedMinuteRef.current = currentHHMM
       }
 
-      // Find medications due at this exact minute
       const dueMeds = meds.filter((m) => {
         if (!m.scheduledTimes || !Array.isArray(m.scheduledTimes)) return false
         return m.scheduledTimes.includes(currentHHMM)
       })
 
       if (dueMeds.length > 0) {
-        // Check if any of these are "new" notifications (not yet notified in this minute)
         const newMedsToNotify = dueMeds.filter(m => !notifiedIdsRef.current.has(m.id))
         
         if (newMedsToNotify.length > 0) {
-          // Mark as notified
           newMedsToNotify.forEach(m => notifiedIdsRef.current.add(m.id))
-          
-          // Trigger the alert (sound + toast)
           playNotificationSound()
           
-          // Dismiss any stale medication toast
           if (currentToastId.current) {
             dismiss(currentToastId.current)
           }
@@ -147,13 +136,13 @@ export function NotificationManager() {
           const { id } = toast({
             title: "MEDICATION ALERT",
             description: (
-              <div className="space-y-4 mt-2 w-full min-w-[300px] animate-in fade-in duration-500">
+              <div className="space-y-4 mt-2 w-full min-w-[320px] animate-in fade-in duration-500">
                 <div className="flex items-center gap-2 text-primary font-bold bg-primary/10 px-3 py-2 rounded-xl border border-primary/20 shadow-sm">
                   <BellRing className="h-4 w-4 text-secondary animate-pulse" /> 
                   Scheduled Time: {currentHHMM}
                 </div>
                 
-                <div className="grid gap-3 max-h-[350px] overflow-y-auto pr-1">
+                <div className="grid gap-3 max-h-[300px] overflow-y-auto pr-1">
                   {dueMeds.map((m) => (
                     <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-4 py-3 bg-white dark:bg-card rounded-r-xl shadow-sm border border-muted/50 group hover:border-secondary transition-colors">
                       <div className="font-bold text-base text-primary flex items-center gap-2">
@@ -169,22 +158,23 @@ export function NotificationManager() {
                   ))}
                 </div>
                 
-                <div className="text-[10px] text-muted-foreground italic border-t pt-3 font-semibold flex items-center gap-2">
+                <div className="pt-2">
+                  <Button 
+                    onClick={stopCurrentSound} 
+                    className="w-full h-12 bg-primary text-white hover:bg-primary/90 font-bold shadow-lg flex items-center justify-center gap-2 rounded-xl"
+                  >
+                    <VolumeX className="h-5 w-5" />
+                    STOP ALERT & SOUND
+                  </Button>
+                </div>
+
+                <div className="text-[10px] text-muted-foreground italic border-t pt-2 font-semibold flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full bg-secondary animate-ping" />
-                  Sound playing until manually stopped
+                  Alarm active until stopped manually
                 </div>
               </div>
             ),
-            action: (
-              <ToastAction 
-                altText="Stop Sound" 
-                onClick={stopCurrentSound} 
-                className="bg-primary text-white hover:bg-primary/90 font-bold border-none shadow-md h-12 px-6"
-              >
-                <VolumeX className="h-5 w-5 mr-2" /> Stop Sound
-              </ToastAction>
-            ),
-            duration: 3600000, // Stay on screen for 1 hour unless stopped
+            duration: 3600000, 
           })
           currentToastId.current = id
         }
