@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -13,7 +12,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
-// Moved outside to ensure stable reference and prevent focus loss during state changes
 const PasswordInput = ({ 
   value, 
   onChange, 
@@ -53,29 +51,36 @@ const PasswordInput = ({
     </div>
     {showHint && (
       <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 px-1">
-        <AlertCircle className="h-3 w-3" /> Password allows letters, numbers & special characters. Min 6 chars.
+        <AlertCircle className="h-3 w-3" /> Min 6 characters. Letters, numbers & symbols allowed.
       </p>
     )}
   </div>
 )
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [name, setName] = useState("")
+  // Login State
+  const [loginEmail, setLoginEmail] = useState("")
+  const [loginPassword, setLoginPassword] = useState("")
+  
+  // Register State
+  const [registerEmail, setRegisterEmail] = useState("")
+  const [registerPassword, setRegisterPassword] = useState("")
+  const [registerName, setRegisterName] = useState("")
+  
+  // Patient State
   const [patientId, setPatientId] = useState("")
+  
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [staffTab, setStaffTab] = useState("login")
   const [isRedirecting, setIsRedirecting] = useState(false)
+  
   const router = useRouter()
   const auth = useAuth()
   const db = useFirestore()
   const { user, isUserLoading } = useUser()
 
   useEffect(() => {
-    // Only auto-redirect if NOT in the middle of a registration flow and user is logged in
-    // This prevents the 'automatic entry' after registration
     if (!isUserLoading && user && staffTab !== "register" && !isRedirecting) {
       setIsRedirecting(true)
       router.push("/dashboard")
@@ -86,8 +91,7 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      await signInWithEmailAndPassword(auth, email, password)
-      // Redirection handled by useEffect
+      await signInWithEmailAndPassword(auth, loginEmail, loginPassword)
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -102,7 +106,7 @@ export default function LoginPage() {
   const handleHIRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (password.length < 6) {
+    if (registerPassword.length < 6) {
       toast({
         variant: "destructive",
         title: "Constraint Error",
@@ -113,36 +117,33 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      // Create the user
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+      const userCredential = await createUserWithEmailAndPassword(auth, registerEmail, registerPassword)
       
-      // Save profile details
       await setDoc(doc(db, "hospitalIncharges", userCredential.user.uid), {
         id: userCredential.user.uid,
-        name: name,
-        email: email,
+        name: registerName,
+        email: registerEmail,
         dateCreated: new Date().toISOString()
       })
 
-      // Sign out immediately as requested - user must log in manually to avoid 'automatic entry'
+      // Force sign out to prevent automatic dashboard entry
       await signOut(auth)
       
       toast({ 
         title: "Account Created!", 
-        description: "Please switch to the 'Login' tab to sign in.",
-        action: <CheckCircle2 className="h-5 w-5 text-secondary" />
+        description: "Registration successful. Please log in using the 'Login' tab.",
       })
       
-      // Reset registration form and switch to login tab
-      setName("")
-      setEmail("")
-      setPassword("")
+      // Clear registration state
+      setRegisterName("")
+      setRegisterEmail("")
+      setRegisterPassword("")
       setStaffTab("login")
       
     } catch (error: any) {
       let message = error.message;
       if (error.code === 'auth/email-already-in-use') {
-        message = "This email is already registered. Please switch to the Login tab.";
+        message = "This email is already registered. Please use the Login tab.";
       }
       toast({
         variant: "destructive",
@@ -217,7 +218,7 @@ export default function LoginPage() {
                       value={patientId}
                       onChange={(e) => setPatientId(e.target.value)}
                       required
-                      autoComplete="off"
+                      autoComplete="username"
                       className="pl-10 h-12 bg-muted/30 border-none"
                     />
                   </div>
@@ -247,8 +248,8 @@ export default function LoginPage() {
                         <Input
                           type="email"
                           placeholder="staff@hospital.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
                           required
                           autoComplete="email"
                           className="pl-10 h-12 bg-muted/30 border-none"
@@ -258,8 +259,8 @@ export default function LoginPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Password</label>
                       <PasswordInput 
-                        value={password} 
-                        onChange={setPassword} 
+                        value={loginPassword} 
+                        onChange={setLoginPassword} 
                         placeholder="••••••••" 
                         showPassword={showPassword}
                         setShowPassword={setShowPassword}
@@ -280,10 +281,10 @@ export default function LoginPage() {
                         <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
                           placeholder="Dr. Smith"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
+                          value={registerName}
+                          onChange={(e) => setRegisterName(e.target.value)}
                           required
-                          autoComplete="off"
+                          autoComplete="name"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -295,10 +296,10 @@ export default function LoginPage() {
                         <Input
                           type="email"
                           placeholder="staff@hospital.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          value={registerEmail}
+                          onChange={(e) => setRegisterEmail(e.target.value)}
                           required
-                          autoComplete="off"
+                          autoComplete="email"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -306,8 +307,8 @@ export default function LoginPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Create Password</label>
                       <PasswordInput 
-                        value={password} 
-                        onChange={setPassword} 
+                        value={registerPassword} 
+                        onChange={setRegisterPassword} 
                         placeholder="••••••••" 
                         showPassword={showPassword}
                         setShowPassword={setShowPassword}
