@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react"
+import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
+// Moved outside to prevent re-mounting and focus loss while typing
 const PasswordInput = ({ 
   value, 
   onChange, 
@@ -68,7 +69,7 @@ export default function LoginPage() {
   const [registerName, setRegisterName] = useState("")
   
   // Patient State
-  const [patientId, setPatientId] = useState("")
+  const [patientIdInput, setPatientIdInput] = useState("")
   
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -81,6 +82,7 @@ export default function LoginPage() {
   const { user, isUserLoading } = useUser()
 
   useEffect(() => {
+    // Only redirect if logged in and not currently on the register flow
     if (!isUserLoading && user && staffTab !== "register" && !isRedirecting) {
       setIsRedirecting(true)
       router.push("/dashboard")
@@ -92,6 +94,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, loginEmail, loginPassword)
+      router.push("/dashboard")
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -126,7 +129,7 @@ export default function LoginPage() {
         dateCreated: new Date().toISOString()
       })
 
-      // Force sign out to prevent automatic dashboard entry
+      // IMPORTANT: Sign out to prevent automatic entry
       await signOut(auth)
       
       toast({ 
@@ -134,7 +137,7 @@ export default function LoginPage() {
         description: "Registration successful. Please log in using the 'Login' tab.",
       })
       
-      // Clear registration state
+      // Clear registration state and switch tab
       setRegisterName("")
       setRegisterEmail("")
       setRegisterPassword("")
@@ -157,14 +160,14 @@ export default function LoginPage() {
 
   const handlePatientLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!patientId) return
+    if (!patientIdInput) return
     
     setLoading(true)
     try {
-      const patientDoc = await getDoc(doc(db, "patients", patientId))
+      const patientDoc = await getDoc(doc(db, "patients", patientIdInput))
       if (patientDoc.exists()) {
         await signInAnonymously(auth)
-        localStorage.setItem("mediremind_patient_id", patientId)
+        localStorage.setItem("mediremind_patient_id", patientIdInput)
         router.push("/dashboard")
       } else {
         throw new Error("Patient ID not found. Please contact your Hospital Incharge.")
@@ -215,8 +218,8 @@ export default function LoginPage() {
                     <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                     <Input
                       placeholder="e.g. P-1001"
-                      value={patientId}
-                      onChange={(e) => setPatientId(e.target.value)}
+                      value={patientIdInput}
+                      onChange={(e) => setPatientIdInput(e.target.value)}
                       required
                       autoComplete="username"
                       className="pl-10 h-12 bg-muted/30 border-none"

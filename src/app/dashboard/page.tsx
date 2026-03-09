@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -33,7 +32,7 @@ export default function DashboardPage() {
   }, [user, hiProfile, db])
   const { data: managedPatients, isLoading: isPatientsLoading } = useCollection(patientsQuery)
 
-  // If Patient (anonymous or specific UID), find their profile and meds
+  // Determine which patient ID to use for the view
   const targetPatientId = hiProfile ? null : (patientSessionId || user?.uid)
   
   const patientProfileRef = useMemoFirebase(() => (targetPatientId && db) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db])
@@ -62,8 +61,8 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-headline font-bold text-primary">HI Dashboard: {hiProfile.name}</h1>
-              <p className="text-muted-foreground">Managing {managedPatients?.length || 0} active patients.</p>
+              <h1 className="text-3xl font-headline font-bold text-primary">Staff Dashboard: {hiProfile.name}</h1>
+              <p className="text-muted-foreground">Managing {managedPatients?.length || 0} registered patients.</p>
             </div>
             <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm">
               <Link href="/patients/add">
@@ -85,13 +84,13 @@ export default function DashboardPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <CardTitle className="text-lg truncate group-hover:text-secondary transition-colors">{p.name}</CardTitle>
-                    <CardDescription className="font-mono text-xs">ID: {p.id}</CardDescription>
+                    <CardDescription className="font-mono text-xs">Access ID: {p.id}</CardDescription>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-2 bg-muted/20">
                    <Button asChild variant="outline" size="sm" className="w-full bg-white hover:bg-secondary hover:text-white transition-all">
                       <Link href={`/patients/${p.id}`}>
-                        Manage Patient <ArrowRight className="ml-2 h-4 w-4" />
+                        Manage Schedule <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                    </Button>
                 </CardContent>
@@ -100,10 +99,10 @@ export default function DashboardPage() {
             {managedPatients?.length === 0 && (
               <div className="col-span-full py-24 text-center bg-white rounded-3xl border-2 border-dashed border-muted shadow-inner">
                 <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
-                <h3 className="text-xl font-bold text-primary/60">No patients yet</h3>
-                <p className="text-muted-foreground max-w-xs mx-auto">Register patients to start managing their medication timings.</p>
+                <h3 className="text-xl font-bold text-primary/60">No patients registered</h3>
+                <p className="text-muted-foreground max-w-xs mx-auto">Register patients to start managing their medication schedules.</p>
                 <Button asChild className="mt-6 bg-primary" variant="outline">
-                   <Link href="/patients/add">Get Started</Link>
+                   <Link href="/patients/add">Register First Patient</Link>
                 </Button>
               </div>
             )}
@@ -127,7 +126,7 @@ export default function DashboardPage() {
            </div>
            <div>
              <h1 className="text-3xl font-headline font-bold text-primary">Welcome, {patientProfile?.name || "Patient"}</h1>
-             <p className="text-muted-foreground">Your unique access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
+             <p className="text-muted-foreground">Your Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
            </div>
         </div>
 
@@ -135,15 +134,15 @@ export default function DashboardPage() {
           <CardHeader className="bg-accent/50 border-b border-accent">
             <CardTitle className="flex items-center gap-2 text-primary">
               <Clock className="h-6 w-6 text-secondary" />
-              Daily Medication Schedule
+              Your Medication Schedule
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {patientMeds?.length === 0 ? (
               <div className="p-20 text-center text-muted-foreground">
                 <Pill className="h-16 w-16 mx-auto mb-4 opacity-10" />
-                <p className="text-lg">Your medication list is currently empty.</p>
-                <p className="text-sm">Please contact your doctor if this is unexpected.</p>
+                <p className="text-lg">No medications found in your record.</p>
+                <p className="text-sm">Please check with your hospital staff if you believe this is an error.</p>
               </div>
             ) : (
               <div className="divide-y divide-muted/50">

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useUser, useFirestore } from "@/firebase"
-import { collection, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore"
+import { collection, doc, getDoc, setDoc } from "firebase/firestore"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -30,7 +30,7 @@ export default function AddPatientPage() {
     
     setLoading(true)
     try {
-      // 1. Manage Duplicate Entries Check
+      // Manage Duplicate Entries Check
       const patientRef = doc(db, "patients", formData.id)
       const existingDoc = await getDoc(patientRef)
       
@@ -44,7 +44,7 @@ export default function AddPatientPage() {
         return
       }
 
-      // 2. Create Patient Record
+      // Create Patient Record with Hospital Incharge details
       await setDoc(patientRef, {
         id: formData.id,
         name: formData.name,
@@ -78,7 +78,7 @@ export default function AddPatientPage() {
               <UserPlus className="h-6 w-6 text-primary" />
               Register New Patient
             </CardTitle>
-            <CardDescription>All fields are required to establish the patient record.</CardDescription>
+            <CardDescription>Establish a new patient record with a unique ID.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -86,7 +86,7 @@ export default function AddPatientPage() {
                 <Label htmlFor="id">Unique Patient ID</Label>
                 <Input
                   id="id"
-                  placeholder="P-1001"
+                  placeholder="e.g. P-1001"
                   value={formData.id}
                   onChange={(e) => setFormData({ ...formData, id: e.target.value })}
                   required
@@ -106,7 +106,7 @@ export default function AddPatientPage() {
                 <Label htmlFor="pic">Profile Picture URL (Optional)</Label>
                 <Input
                   id="pic"
-                  placeholder="https://..."
+                  placeholder="https://images.unsplash.com/..."
                   value={formData.pictureUrl}
                   onChange={(e) => setFormData({ ...formData, pictureUrl: e.target.value })}
                 />
@@ -114,7 +114,7 @@ export default function AddPatientPage() {
 
               <div className="p-4 bg-accent rounded-lg flex gap-3 text-sm text-secondary">
                 <ShieldAlert className="h-5 w-5 shrink-0" />
-                <p>Registering a patient allows them to log in with their unique ID to view medication schedules managed by you.</p>
+                <p>Ensure the ID is unique. This ID will be used by the patient to log in and view their specific schedule.</p>
               </div>
 
               <div className="flex justify-end gap-3">
