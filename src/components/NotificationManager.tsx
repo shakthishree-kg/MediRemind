@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -76,25 +77,25 @@ export function NotificationManager() {
           toast({
             title: "Medicine Alert!",
             description: (
-              <div className="space-y-3 mt-4">
+              <div className="space-y-4 mt-4 min-w-[300px]">
                 <div className="flex items-center gap-2 text-sm font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-lg w-fit">
                   <BellRing className="h-4 w-4 text-secondary" /> Due Now: {currentHHMM}
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {medsToTake.map((m, idx) => (
-                    <div key={idx} className="flex flex-col border-l-4 border-secondary pl-3 py-2 bg-muted/30 rounded-r-md">
+                    <div key={idx} className="flex flex-col border-l-4 border-secondary pl-3 py-2 bg-muted/30 rounded-r-md shadow-sm">
                       <span className="font-bold text-primary flex items-center gap-2">
-                        <Pill className="h-4 w-4" /> {m.medicineName}
+                        <Pill className="h-4 w-4 text-secondary" /> {m.medicineName}
                       </span>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-medium">
-                         <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded">{m.dosage}</span>
+                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-semibold">
+                         <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded">{m.dosage}</span>
                          <span>•</span>
-                         <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
+                         <span className="flex items-center gap-1 text-primary/80"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
                       </div>
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-muted-foreground italic pt-1">The chime will play for 30 seconds unless stopped.</p>
+                <p className="text-[10px] text-muted-foreground italic pt-1 border-t">The chime will play for 30 seconds unless stopped.</p>
               </div>
             ),
             action: (

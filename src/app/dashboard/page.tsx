@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -52,30 +53,45 @@ export default function DashboardPage() {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     
-    // Determine the patient and staff association for this record
     const patientId = targetPatientId || "demo-p-001"
     const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || "demo-staff-001")
 
     try {
-      await addDoc(collection(db, "medicineSchedules"), {
-        patientId: patientId,
-        hospitalInchargeId: staffId,
-        medicineName: "Demo Vitamin",
-        dosage: "500mg",
-        tabletCount: 2,
-        scheduledTimes: [hhmm],
-        frequency: "once (demo)",
-        startDate: new Date().toISOString().split('T')[0],
-        isActive: true,
-        lastModifiedDate: new Date().toISOString()
-      })
+      // Add two different medicines for the demo to show the list functionality
+      await Promise.all([
+        addDoc(collection(db, "medicineSchedules"), {
+          patientId: patientId,
+          hospitalInchargeId: staffId,
+          medicineName: "Demo Medicine A",
+          dosage: "250mg",
+          tabletCount: 1,
+          scheduledTimes: [hhmm],
+          frequency: "demo",
+          startDate: new Date().toISOString().split('T')[0],
+          isActive: true,
+          lastModifiedDate: new Date().toISOString()
+        }),
+        addDoc(collection(db, "medicineSchedules"), {
+          patientId: patientId,
+          hospitalInchargeId: staffId,
+          medicineName: "Demo Medicine B",
+          dosage: "100mg",
+          tabletCount: 2,
+          scheduledTimes: [hhmm],
+          frequency: "demo",
+          startDate: new Date().toISOString().split('T')[0],
+          isActive: true,
+          lastModifiedDate: new Date().toISOString()
+        })
+      ]);
+
       toast({ 
-        title: "Test Medicine Added", 
-        description: `Alert scheduled for ${hhmm}. A chime will play for 30 seconds soon.`,
+        title: "Demo Started", 
+        description: `2 medicines scheduled for ${hhmm}. The chime will play for 30 seconds shortly.`,
       })
     } catch (e: any) {
       console.error("Demo failed:", e)
-      toast({ variant: "destructive", title: "Demo Failed", description: "Security rules or network issue prevented adding demo med." })
+      toast({ variant: "destructive", title: "Demo Failed", description: "Security rules prevented adding demo meds." })
     } finally {
       setIsDemoLoading(false)
     }
@@ -101,10 +117,10 @@ export default function DashboardPage() {
               <p className="text-muted-foreground">Managing {managedPatients?.length || 0} patients.</p>
             </div>
             <div className="flex gap-2">
-              <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10">
-                 {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Test Alert
+              <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10 h-12">
+                 {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Test Alert (2 Meds)
               </Button>
-              <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm">
+              <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm h-12">
                 <Link href="/patients/add"><Plus className="h-5 w-5 mr-2" /> Add Patient</Link>
               </Button>
             </div>
@@ -112,7 +128,7 @@ export default function DashboardPage() {
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>As staff, you can use <b>"Test Alert"</b> to schedule a medication for yourself to verify the notification system works in this browser.</p>
+            <p>As staff, you can use <b>"Test Alert"</b> to schedule two test medications for yourself to verify the multi-medicine list notification works.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -155,13 +171,13 @@ export default function DashboardPage() {
           </div>
           <Button onClick={handleAddDemoMed} disabled={isDemoLoading} className="bg-accent text-accent-foreground border border-secondary/20 hover:bg-secondary hover:text-white transition-all shadow-sm h-12 px-6">
             {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
-            Demo: Notify Me Now
+            Demo: Notify 2 Meds Now
           </Button>
         </div>
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify Me Now"</b> to schedule a test medicine for the current minute. A 30-second chime will play when it triggers.</p>
+          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medicines. A 30-second chime will play, listing both medicines clearly.</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
