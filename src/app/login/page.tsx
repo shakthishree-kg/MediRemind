@@ -20,8 +20,9 @@ const PasswordInput = ({
   showPassword, 
   setShowPassword, 
   showHint = false,
-  autoComplete = "current-password",
-  id
+  autoComplete = "off",
+  id,
+  name
 }: { 
   value: string, 
   onChange: (v: string) => void, 
@@ -30,13 +31,15 @@ const PasswordInput = ({
   setShowPassword: (v: boolean) => void,
   showHint?: boolean,
   autoComplete?: string,
-  id: string
+  id: string,
+  name?: string
 }) => (
   <div className="space-y-1">
     <div className="relative">
       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
       <Input
         id={id}
+        name={name}
         type={showPassword ? "text" : "password"}
         placeholder={placeholder}
         value={value}
@@ -246,7 +249,7 @@ export default function LoginPage() {
                       value={patientNameInput}
                       onChange={(e) => setPatientNameInput(e.target.value)}
                       required
-                      autoComplete="name"
+                      autoComplete="off"
                       className="pl-10 h-12 bg-muted/30 border-none"
                     />
                   </div>
@@ -288,7 +291,8 @@ export default function LoginPage() {
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
-                          id="login-email"
+                          id="login-email-field"
+                          name="login-email-staff"
                           type="email"
                           placeholder="staff@hospital.com"
                           value={loginEmail}
@@ -302,7 +306,8 @@ export default function LoginPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Password</label>
                       <PasswordInput 
-                        id="login-password"
+                        id="login-password-field"
+                        name="login-pass-staff"
                         value={loginPassword} 
                         onChange={setLoginPassword} 
                         placeholder="••••••••" 
@@ -324,7 +329,8 @@ export default function LoginPage() {
                       <div className="relative">
                         <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
-                          id="register-name"
+                          id="register-name-field"
+                          name="reg-name-staff"
                           placeholder="Dr. Smith"
                           value={registerName}
                           onChange={(e) => setRegisterName(e.target.value)}
@@ -339,7 +345,8 @@ export default function LoginPage() {
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input
-                          id="register-email"
+                          id="register-email-field"
+                          name="reg-email-staff"
                           type="email"
                           placeholder="staff@hospital.com"
                           value={registerEmail}
@@ -353,7 +360,8 @@ export default function LoginPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Create Password</label>
                       <PasswordInput 
-                        id="register-password"
+                        id="register-password-field"
+                        name="reg-pass-staff"
                         value={registerPassword} 
                         onChange={setRegisterPassword} 
                         placeholder="••••••••" 

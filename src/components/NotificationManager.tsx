@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react"
 import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { toast } from "@/hooks/use-toast"
-import { Pill, Hash, BellRing } from "lucide-react"
+import { Pill, Hash, BellRing, VolumeX } from "lucide-react"
 import { collection, query, where, doc } from "firebase/firestore"
+import { ToastAction } from "@/components/ui/toast"
 
 export function NotificationManager() {
   const { user, isUserLoading } = useUser()
@@ -61,6 +62,14 @@ export function NotificationManager() {
 
   const { data: meds } = useCollection(medsQuery)
 
+  const stopCurrentSound = () => {
+    if (activeLoopRef.current) {
+      activeLoopRef.current.stop()
+      activeLoopRef.current.dispose()
+      activeLoopRef.current = null
+    }
+  }
+
   useEffect(() => {
     if (!meds || meds.length === 0) return
 
@@ -99,6 +108,11 @@ export function NotificationManager() {
                 ))}
               </div>
             ),
+            action: (
+              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-secondary text-secondary-foreground">
+                <VolumeX className="h-4 w-4 mr-1" /> Stop Alert
+              </ToastAction>
+            ),
             duration: 30000, // Show toast for 30 seconds to match audio
           })
         }
@@ -110,6 +124,9 @@ export function NotificationManager() {
 
   const playNotificationSound = async (durationSeconds: number) => {
     if (!audioStarted) return
+    
+    // Stop any existing sound first
+    stopCurrentSound()
     
     try {
       const synth = new Tone.PolySynth(Tone.Synth).toDestination()
@@ -123,12 +140,10 @@ export function NotificationManager() {
       Tone.getTransport().start()
       activeLoopRef.current = loop
 
-      // Stop the loop after the specified duration
+      // Stop the loop after the specified duration automatically if not stopped manually
       setTimeout(() => {
-        loop.stop()
-        loop.dispose()
         if (activeLoopRef.current === loop) {
-          activeLoopRef.current = null
+          stopCurrentSound()
         }
       }, durationSeconds * 1000)
 
