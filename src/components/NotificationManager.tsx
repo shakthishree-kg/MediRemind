@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react"
 import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
-import { toast } from "@/hooks/use-toast"
+import { useToast } from "@/hooks/use-toast"
 import { Pill, Hash, BellRing, VolumeX } from "lucide-react"
 import { collection, query, where, doc } from "firebase/firestore"
 import { ToastAction } from "@/components/ui/toast"
@@ -12,6 +12,7 @@ import { ToastAction } from "@/components/ui/toast"
 export function NotificationManager() {
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
+  const { toast } = useToast()
   const lastNotifiedMinute = useRef<string | null>(null)
   const [audioStarted, setAudioStarted] = useState(false)
   const activeLoopRef = useRef<Tone.Loop | null>(null)
@@ -73,32 +74,32 @@ export function NotificationManager() {
 
         if (medsToTake.length > 0) {
           lastNotifiedMinute.current = currentHHMM
-          playNotificationSound(30)
+          playNotificationSound()
           
           toast({
             title: "Medicine Alert!",
             description: (
-              <div className="space-y-4 mt-4 w-full">
-                <div className="flex items-center gap-2 text-sm font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-lg w-fit">
-                  <BellRing className="h-4 w-4 text-secondary" /> Due Now: {currentHHMM}
+              <div className="space-y-3 mt-2 w-full max-w-[320px]">
+                <div className="flex items-center gap-2 text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-md w-fit">
+                  <BellRing className="h-3.5 w-3.5 text-secondary" /> Due Now: {currentHHMM}
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="grid gap-2 max-h-[200px] overflow-y-auto pr-1">
                   {medsToTake.map((m) => (
-                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-3 py-2 bg-muted/30 rounded-r-md shadow-sm">
-                      <div className="font-bold text-primary flex items-center gap-2">
-                        <Pill className="h-4 w-4 text-secondary" /> 
-                        <span>{m.medicineName || "Unknown Medicine"}</span>
+                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-3 py-1.5 bg-muted/30 rounded-r-sm">
+                      <div className="font-bold text-sm text-primary flex items-center gap-2">
+                        <Pill className="h-3.5 w-3.5 text-secondary" /> 
+                        <span className="truncate">{m.medicineName || "Medicine"}</span>
                       </div>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-semibold">
-                         <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded">{m.dosage || "N/A"}</span>
+                      <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground font-semibold">
+                         <span className="bg-secondary/15 text-secondary px-1.5 py-0.5 rounded">{m.dosage || "N/A"}</span>
                          <span>•</span>
-                         <span className="flex items-center gap-1 text-primary/80"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
+                         <span className="flex items-center gap-1 text-primary/80"><Hash className="h-2.5 w-2.5" /> {m.tabletCount || 1} unit(s)</span>
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="text-[10px] text-muted-foreground italic pt-1 border-t">
-                  Chime will play for 30 seconds.
+                <div className="text-[10px] text-muted-foreground italic border-t pt-2">
+                  Chime will play until you click "Stop Sound".
                 </div>
               </div>
             ),
@@ -107,16 +108,16 @@ export function NotificationManager() {
                 <VolumeX className="h-4 w-4 mr-1" /> Stop Sound
               </ToastAction>
             ),
-            duration: 30000,
+            duration: 1000000, // Very long duration so it stays visible
           })
         }
       }
     }, 1000)
 
     return () => clearInterval(checkInterval)
-  }, [meds])
+  }, [meds, toast])
 
-  const playNotificationSound = async (durationSeconds: number) => {
+  const playNotificationSound = async () => {
     if (!audioStarted) return
     stopCurrentSound()
     try {
@@ -131,9 +132,7 @@ export function NotificationManager() {
       Tone.getTransport().start()
       activeLoopRef.current = loop
       
-      setTimeout(() => { 
-        if (activeLoopRef.current === loop) stopCurrentSound() 
-      }, durationSeconds * 1000)
+      // Removed the 30-second timeout so it plays indefinitely until manually stopped.
     } catch (e) { 
       console.error("Audio playback failed", e) 
     }

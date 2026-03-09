@@ -87,11 +87,11 @@ export default function DashboardPage() {
 
       toast({ 
         title: "Demo Started", 
-        description: `2 medicines scheduled for ${hhmm}. A chime will play for 30 seconds listing both.`,
+        description: `2 medicines scheduled for ${hhmm}. The alert chime will play indefinitely until you click "Stop Sound".`,
       })
     } catch (e: any) {
       console.error("Demo failed:", e)
-      toast({ variant: "destructive", title: "Demo Failed", description: "Security rules prevented adding demo meds." })
+      toast({ variant: "destructive", title: "Demo Failed", description: "Could not add demo medicines." })
     } finally {
       setIsDemoLoading(false)
     }
@@ -128,7 +128,7 @@ export default function DashboardPage() {
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications. The notification chime will play for 30 seconds and list both medicines clearly.</p>
+            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications. The chime will play indefinitely and list both medicines in the alert.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -177,7 +177,7 @@ export default function DashboardPage() {
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medicines. A 30-second chime will play, listing both medicines clearly in the alert.</p>
+          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medicines. The chime will play indefinitely until you stop it, and it will list both medicines clearly.</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
