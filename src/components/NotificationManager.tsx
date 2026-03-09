@@ -1,12 +1,12 @@
+
 "use client"
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { useToast } from "@/hooks/use-toast"
-import { Pill, Hash, BellRing, VolumeX, AlertCircle } from "lucide-react"
+import { Pill, Hash, BellRing, VolumeX } from "lucide-react"
 import { collection, query, where, doc } from "firebase/firestore"
-import { ToastAction } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 
 export function NotificationManager() {
@@ -18,7 +18,6 @@ export function NotificationManager() {
   const notifiedMinuteRef = useRef<string | null>(null)
   const notifiedIdsRef = useRef<Set<string>>(new Set())
   
-  const [audioStarted, setAudioStarted] = useState(false)
   const activeLoopRef = useRef<Tone.Loop | null>(null)
   const activeSynthRef = useRef<Tone.PolySynth | null>(null)
   const currentToastId = useRef<string | null>(null)
@@ -29,7 +28,6 @@ export function NotificationManager() {
       if (Tone.getContext().state !== "running") {
         try {
           await Tone.start()
-          setAudioStarted(true)
         } catch (e) {
           console.error("Failed to start Tone.js:", e)
         }
@@ -112,6 +110,7 @@ export function NotificationManager() {
       const now = new Date()
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
+      // Clear notified IDs if the minute has passed
       if (notifiedMinuteRef.current !== currentHHMM) {
         notifiedIdsRef.current.clear()
         notifiedMinuteRef.current = currentHHMM
@@ -123,6 +122,7 @@ export function NotificationManager() {
       })
 
       if (dueMeds.length > 0) {
+        // Only trigger if there are NEW meds to notify that haven't been seen this minute
         const newMedsToNotify = dueMeds.filter(m => !notifiedIdsRef.current.has(m.id))
         
         if (newMedsToNotify.length > 0) {
@@ -174,7 +174,7 @@ export function NotificationManager() {
                 </div>
               </div>
             ),
-            duration: 3600000, 
+            duration: 3600000, // Stay for 1 hour or until manual stop
           })
           currentToastId.current = id
         }
