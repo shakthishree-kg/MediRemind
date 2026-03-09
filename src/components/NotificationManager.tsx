@@ -12,6 +12,7 @@ export function NotificationManager() {
   const db = useFirestore()
   const lastNotifiedMinute = useRef<string | null>(null)
   const [audioStarted, setAudioStarted] = useState(false)
+  const activeLoopRef = useRef<Tone.Loop | null>(null)
 
   // Start Tone.js on first user interaction to satisfy browser policy
   useEffect(() => {
@@ -72,7 +73,7 @@ export function NotificationManager() {
 
         if (medsToTake.length > 0) {
           lastNotifiedMinute.current = currentHHMM
-          playNotificationSound()
+          playNotificationSound(30) // Play for 30 seconds
           
           toast({
             title: hiProfile ? "Staff Alert: Patient Meds Due" : "Time for Your Medication!",
@@ -98,7 +99,7 @@ export function NotificationManager() {
                 ))}
               </div>
             ),
-            duration: 15000,
+            duration: 30000, // Show toast for 30 seconds to match audio
           })
         }
       }
@@ -107,15 +108,32 @@ export function NotificationManager() {
     return () => clearInterval(checkInterval)
   }, [meds, hiProfile])
 
-  const playNotificationSound = async () => {
+  const playNotificationSound = async (durationSeconds: number) => {
+    if (!audioStarted) return
+    
     try {
-      const synth = new Tone.PolySynth().toDestination()
-      const now = Tone.now()
-      // Pleasant "Ding-Dong" chime pattern
-      synth.triggerAttackRelease(["E5", "C5"], "8n", now)
-      synth.triggerAttackRelease(["G5", "E5"], "8n", now + 0.3)
+      const synth = new Tone.PolySynth(Tone.Synth).toDestination()
+      
+      // Create a repeating loop of the "Ding-Dong" chime
+      const loop = new Tone.Loop((time) => {
+        synth.triggerAttackRelease(["E5", "C5"], "8n", time)
+        synth.triggerAttackRelease(["G5", "E5"], "8n", time + 0.5)
+      }, "2n").start(0)
+
+      Tone.getTransport().start()
+      activeLoopRef.current = loop
+
+      // Stop the loop after the specified duration
+      setTimeout(() => {
+        loop.stop()
+        loop.dispose()
+        if (activeLoopRef.current === loop) {
+          activeLoopRef.current = null
+        }
+      }, durationSeconds * 1000)
+
     } catch (e) {
-      // Fail silently (browser blocks autoplay until user interaction)
+      console.error("Audio playback failed", e)
     }
   }
 
