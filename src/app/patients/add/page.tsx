@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useUser, useFirestore } from "@/firebase"
-import { collection, doc, getDoc, setDoc } from "firebase/firestore"
+import { doc, getDoc, setDoc } from "firebase/firestore"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -30,15 +30,15 @@ export default function AddPatientPage() {
     
     setLoading(true)
     try {
-      // Manage Duplicate Entries Check
-      const patientRef = doc(db, "patients", formData.id)
+      // Critical check for duplicates before creation
+      const patientRef = doc(db, "patients", formData.id.trim())
       const existingDoc = await getDoc(patientRef)
       
       if (existingDoc.exists()) {
         toast({
           variant: "destructive",
-          title: "Duplicate Patient ID",
-          description: "A patient with this ID already exists in the system.",
+          title: "ID Already Assigned",
+          description: "This Patient ID is already registered in the system.",
         })
         setLoading(false)
         return
@@ -46,23 +46,23 @@ export default function AddPatientPage() {
 
       // Create Patient Record with Hospital Incharge details
       await setDoc(patientRef, {
-        id: formData.id,
-        name: formData.name,
-        pictureUrl: formData.pictureUrl || `https://picsum.photos/seed/${formData.id}/200`,
+        id: formData.id.trim(),
+        name: formData.name.trim(),
+        pictureUrl: formData.pictureUrl.trim() || `https://picsum.photos/seed/${formData.id}/200`,
         hospitalInchargeId: user.uid,
         dateRegistered: new Date().toISOString()
       })
 
       toast({
-        title: "Success",
-        description: "Patient registered successfully.",
+        title: "Patient Registered",
+        description: `Successfully added ${formData.name} to your dashboard.`,
       })
       router.push("/dashboard")
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error.message,
+        title: "Registration Failed",
+        description: error.message || "An error occurred while creating the patient record.",
       })
     } finally {
       setLoading(false)
@@ -72,54 +72,59 @@ export default function AddPatientPage() {
   return (
     <AppLayout>
       <div className="max-w-2xl mx-auto">
-        <Card className="border-none shadow-sm">
+        <Card className="border-none shadow-sm bg-white dark:bg-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserPlus className="h-6 w-6 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-primary font-headline">
+              <UserPlus className="h-6 w-6 text-secondary" />
               Register New Patient
             </CardTitle>
-            <CardDescription>Establish a new patient record with a unique ID.</CardDescription>
+            <CardDescription>Establish a new patient record with a unique Access ID.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="id">Unique Patient ID</Label>
+                <Label htmlFor="patient-id">Unique Patient Access ID</Label>
                 <Input
-                  id="id"
+                  id="patient-id"
                   placeholder="e.g. P-1001"
                   value={formData.id}
                   onChange={(e) => setFormData({ ...formData, id: e.target.value })}
                   required
+                  className="h-12 bg-muted/20"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+                <Label htmlFor="patient-name">Full Name</Label>
                 <Input
-                  id="name"
+                  id="patient-name"
                   placeholder="Jane Doe"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
+                  className="h-12 bg-muted/20"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pic">Profile Picture URL (Optional)</Label>
+                <Label htmlFor="patient-pic">Profile Picture URL (Optional)</Label>
                 <Input
-                  id="pic"
+                  id="patient-pic"
                   placeholder="https://images.unsplash.com/..."
                   value={formData.pictureUrl}
                   onChange={(e) => setFormData({ ...formData, pictureUrl: e.target.value })}
+                  className="h-12 bg-muted/20"
                 />
               </div>
 
-              <div className="p-4 bg-accent rounded-lg flex gap-3 text-sm text-secondary">
-                <ShieldAlert className="h-5 w-5 shrink-0" />
-                <p>Ensure the ID is unique. This ID will be used by the patient to log in and view their specific schedule.</p>
+              <div className="p-4 bg-accent rounded-xl flex gap-3 text-sm text-secondary-foreground border border-secondary/20">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-secondary" />
+                <p>Ensure the ID is unique. The patient will use this ID to securely access their medication schedule.</p>
               </div>
 
-              <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-                <Button type="submit" disabled={loading} className="bg-primary">
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => router.back()} className="h-12 px-6">
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90 h-12 px-8">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Register Patient
                 </Button>

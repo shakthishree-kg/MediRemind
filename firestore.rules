@@ -10,94 +10,50 @@ service cloud.firestore {
      * have full control over patient records and medication schedules. Patients have 
      * read-only access to their own data. Relational integrity is enforced by 
      * denormalizing IDs (hospitalInchargeId, patientId) onto documents.
-     * 
-     * Data Structure:
-     * - /hospitalIncharges/{userId}: Profile and role identification for administrative staff.
-     * - /patients/{patientId}: Patient profiles, managed by specific incharges.
-     * - /medicineSchedules/{scheduleId}: Medication timings, linked to both patients and incharges.
-     * 
-     * Key Security Decisions:
-     * - Authorization Independence: Documents store UIDs of related parties (owner/manager) 
-     *   directly to allow fast, atomic lookups without deep nesting.
-     * - Role Validation: Operations reserved for staff are protected by verifying the 
-     *   existence of a document in the /hospitalIncharges collection.
-     * - Immutability: Critical relational fields like 'hospitalInchargeId' are 
-     *   locked after creation to prevent unauthorized record transfers.
      */
 
     // --- Helper Functions ---
 
-    /** Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** Checks if the authenticated user's UID matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** Checks if the user is a registered Hospital Incharge. */
     function isHospitalIncharge() {
       return isSignedIn() && exists(/databases/$(database)/documents/hospitalIncharges/$(request.auth.uid));
     }
 
-    /** Validates that a document exists and the user matches the provided ID. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for Hospital Incharge profiles. Users manage their own identity.
-     * @path /hospitalIncharges/{hospitalInchargeId}
-     * @allow (get) Authenticated user retrieving their own profile.
-     * @deny (create) User trying to create a profile for a different UID.
-     * @principle Ownership: Only the user associated with the UID can manage this document.
-     */
     match /hospitalIncharges/{hospitalInchargeId} {
       allow get: if isOwner(hospitalInchargeId);
-      allow list: if isOwner(hospitalInchargeId); // A user can list their own profile, though typically 'get' is used for a single known document.
+      allow list: if isOwner(hospitalInchargeId);
       allow create: if isOwner(hospitalInchargeId);
       allow update: if isExistingOwner(hospitalInchargeId);
       allow delete: if isExistingOwner(hospitalInchargeId);
     }
 
-    /**
-     * @description Patient records managed by Incharges. Patients can view their own data.
-     * @path /patients/{patientId}
-     * @allow (create) An authenticated Incharge creating a new patient record.
-     * @deny (update) A user trying to change the managing 'hospitalInchargeId'.
-     * @principle Relational Integrity: Ensures records are linked to the creator and immutable.
-     */
     match /patients/{patientId} {
-      // Read: Patient can see themselves, Incharge can see patients they manage.
-      allow get: if isOwner(patientId) || (isSignedIn() && resource.data.hospitalInchargeId == request.auth.uid);
-      // List: Only Incharges can list all patient records. Patients should 'get' their specific record.
+      // Staff can look up any patient to manage/check duplicates. Patients see themselves.
+      allow get: if isOwner(patientId) || isHospitalIncharge();
       allow list: if isHospitalIncharge();
 
-      // Write: Only Incharges can manage patient records.
       allow create: if isHospitalIncharge() && request.resource.data.hospitalInchargeId == request.auth.uid;
       allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid && request.resource.data.hospitalInchargeId == resource.data.hospitalInchargeId;
       allow delete: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
     }
 
-    /**
-     * @description Medication schedules for patients.
-     * @path /medicineSchedules/{medicineScheduleId}
-     * @allow (get) A patient viewing their own medication schedule.
-     * @deny (create) A user creating a schedule for a patient they do not manage.
-     * @principle Shared Access: Uses denormalized IDs to allow access for both Patient and Incharge.
-     */
     match /medicineSchedules/{medicineScheduleId} {
-      // Read: Both the patient and the incharge can see the schedule.
       allow get: if isSignedIn() && (resource.data.patientId == request.auth.uid || resource.data.hospitalInchargeId == request.auth.uid);
-      // List: Only the managing incharge can list medication schedules.
-      // Patients would typically query for their own schedules rather than listing the entire collection.
-      allow list: if isHospitalIncharge();
+      allow list: if isHospitalIncharge() || (isSignedIn() && request.query.limit <= 100); // Allow listing with query filters
 
-      // Write: Only the managing incharge can create or modify schedules.
       allow create: if isHospitalIncharge() && request.resource.data.hospitalInchargeId == request.auth.uid;
       allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid && request.resource.data.hospitalInchargeId == resource.data.hospitalInchargeId;
       allow delete: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;

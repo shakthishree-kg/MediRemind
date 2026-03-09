@@ -1,9 +1,8 @@
-
 "use client"
 
 import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
-import { useUser, useFirestore, useDoc } from "@/firebase"
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon } from "lucide-react"
 import { NotificationManager } from "@/components/NotificationManager"
@@ -24,7 +23,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     if (savedTheme) {
       setTheme(savedTheme)
       document.documentElement.classList.toggle("dark", savedTheme === "dark")
-    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    } else if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
       setTheme("dark")
       document.documentElement.classList.add("dark")
     }
@@ -37,10 +36,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("dark", newTheme === "dark")
   }
 
-  const hiRef = user ? doc(db, "hospitalIncharges", user.uid) : null
+  // Properly memoized Firestore references
+  const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile } = useDoc(hiRef)
 
-  const patientRef = user && !hiProfile ? doc(db, "patients", user.uid) : null
+  const patientRef = useMemoFirebase(() => user && !hiProfile ? doc(db, "patients", user.uid) : null, [user, hiProfile, db])
   const { data: patientProfile } = useDoc(patientRef)
 
   const displayName = hiProfile?.name || patientProfile?.name || user?.email || "User"
@@ -111,7 +111,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="mt-auto p-4 space-y-2">
           <Button
             variant="ghost"
-            className="w-full justify-start gap-3 text-muted-foreground"
+            className="w-full justify-start gap-3 text-muted-foreground hover:bg-muted"
             onClick={toggleTheme}
           >
             {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
