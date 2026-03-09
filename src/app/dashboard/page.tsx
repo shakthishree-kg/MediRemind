@@ -1,19 +1,20 @@
-
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { collection, query, where, doc } from "firebase/firestore"
-import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash } from "lucide-react"
+import { collection, query, where, doc, addDoc } from "firebase/firestore"
+import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash, BellRing, Info } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { toast } from "@/hooks/use-toast"
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
   const [patientSessionId, setPatientSessionId] = useState<string | null>(null)
+  const [isDemoLoading, setIsDemoLoading] = useState(false)
 
   // Retrieve patient ID from local storage if logged in anonymously
   useEffect(() => {
@@ -44,6 +45,40 @@ export default function DashboardPage() {
     return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
   }, [user, targetPatientId, hiProfile, db])
   const { data: patientMeds } = useCollection(medsQuery)
+
+  const handleAddDemoMed = async () => {
+    if (!db || !user || !targetPatientId) {
+      toast({ variant: "destructive", title: "Error", description: "You must be logged in as a patient to use the Demo button." })
+      return
+    }
+    
+    setIsDemoLoading(true)
+    const now = new Date()
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    
+    try {
+      await addDoc(collection(db, "medicineSchedules"), {
+        patientId: targetPatientId,
+        hospitalInchargeId: patientProfile?.hospitalInchargeId || "demo-staff",
+        medicineName: "Demo Vitamin C",
+        dosage: "1000mg",
+        tabletCount: 2,
+        scheduledTimes: [hhmm],
+        frequency: "daily",
+        startDate: new Date().toISOString().split('T')[0],
+        isActive: true,
+        lastModifiedDate: new Date().toISOString()
+      })
+      toast({ 
+        title: "Demo Medicine Added!", 
+        description: `Scheduled for ${hhmm}. The alert chime will play within 60 seconds.`,
+      })
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Demo Failed", description: e.message })
+    } finally {
+      setIsDemoLoading(false)
+    }
+  }
 
   if (isUserLoading || isHiLoading || isPatientsLoading || isPatientProfileLoading) {
     return (
@@ -117,18 +152,34 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-           <div className="h-20 w-20 rounded-3xl overflow-hidden bg-white shadow-sm flex items-center justify-center p-1">
-              {patientProfile?.pictureUrl ? (
-                <img src={patientProfile.pictureUrl} alt={patientProfile.name} className="h-full w-full object-cover rounded-2xl" />
-              ) : (
-                <UserCircle className="h-12 w-12 text-primary" />
-              )}
-           </div>
-           <div>
-             <h1 className="text-3xl font-headline font-bold text-primary">Welcome, {patientProfile?.name || "Patient"}</h1>
-             <p className="text-muted-foreground">Your Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
-           </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="h-20 w-20 rounded-3xl overflow-hidden bg-white shadow-sm flex items-center justify-center p-1">
+                {patientProfile?.pictureUrl ? (
+                  <img src={patientProfile.pictureUrl} alt={patientProfile.name} className="h-full w-full object-cover rounded-2xl" />
+                ) : (
+                  <UserCircle className="h-12 w-12 text-primary" />
+                )}
+            </div>
+            <div>
+              <h1 className="text-3xl font-headline font-bold text-primary">Welcome, {patientProfile?.name || "Patient"}</h1>
+              <p className="text-muted-foreground">Your Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
+            </div>
+          </div>
+          
+          <Button 
+            onClick={handleAddDemoMed} 
+            disabled={isDemoLoading}
+            className="bg-accent text-accent-foreground border border-secondary/20 hover:bg-secondary hover:text-white transition-all shadow-sm"
+          >
+            {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
+            Demo: Notify Me Now
+          </Button>
+        </div>
+
+        <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
+          <Info className="h-5 w-5 shrink-0 text-secondary" />
+          <p>Click the <b>"Demo: Notify Me Now"</b> button above to schedule a test vitamin for the current minute and hear the notification chime.</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
@@ -157,7 +208,9 @@ export default function DashboardPage() {
                       <p className="text-muted-foreground text-sm flex items-center gap-3">
                         <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded-md font-medium">{med.dosage}</span>
                         <span>•</span>
-                        <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {med.tabletCount || 1} tablets</span>
+                        <span className="flex items-center gap-1 font-bold text-secondary">
+                          <Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)
+                        </span>
                       </p>
                     </div>
                     <div className="text-right">

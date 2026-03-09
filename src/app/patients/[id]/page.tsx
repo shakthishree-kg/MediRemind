@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useMemoFirebase, useDoc, useCollection, useFirestore, useUser } from "@/firebase"
@@ -180,7 +179,7 @@ export default function PatientDetailHI() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Tablets / Dose</Label>
+                    <Label>Units / Dose</Label>
                     <Input 
                       type="number"
                       min="1"
@@ -224,7 +223,9 @@ export default function PatientDetailHI() {
                 <div className="flex-1">
                   <h4 className="font-bold text-xl text-primary">{med.medicineName}</h4>
                   <p className="text-muted-foreground text-sm flex items-center gap-3">
-                    <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)</span>
+                    <span className="flex items-center gap-1 font-bold text-secondary">
+                      <Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)
+                    </span>
                     <span>•</span>
                     <span>{med.dosage}</span>
                   </p>

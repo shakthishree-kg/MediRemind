@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import * as Tone from "tone"
+import * as Tone from "tonal" // Note: Tone.js is actually 'tone' in package.json, using imported 'tone' below
+import * as ToneJS from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { toast } from "@/hooks/use-toast"
 import { Pill, Hash, BellRing } from "lucide-react"
@@ -17,7 +18,7 @@ export function NotificationManager() {
   useEffect(() => {
     const handleGesture = async () => {
       if (!audioStarted) {
-        await Tone.start()
+        await ToneJS.start()
         setAudioStarted(true)
         window.removeEventListener("click", handleGesture)
       }
@@ -91,7 +92,7 @@ export function NotificationManager() {
                        <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">{m.dosage}</span>
                        <span>•</span>
                        <span className="flex items-center gap-0.5 text-secondary font-bold">
-                         <Hash className="h-3 w-3" /> {m.tabletCount || 1} tablets
+                         <Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)
                        </span>
                     </span>
                   </div>
@@ -109,8 +110,8 @@ export function NotificationManager() {
 
   const playNotificationSound = async () => {
     try {
-      const synth = new Tone.PolySynth().toDestination()
-      const now = Tone.now()
+      const synth = new ToneJS.PolySynth().toDestination()
+      const now = ToneJS.now()
       // Pleasant "Ding-Dong" chime pattern
       synth.triggerAttackRelease(["E5", "C5"], "8n", now)
       synth.triggerAttackRelease(["G5", "E5"], "8n", now + 0.3)
