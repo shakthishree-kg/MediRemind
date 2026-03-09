@@ -53,15 +53,16 @@ export default function DashboardPage() {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     
-    const patientId = targetPatientId || "demo-p-001"
-    const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || "demo-staff-001")
+    const patientId = targetPatientId || user.uid
+    const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || user.uid)
 
     try {
+      // Schedule 2 medicines for the EXACT CURRENT MINUTE
       await Promise.all([
         addDoc(collection(db, "medicineSchedules"), {
           patientId: patientId,
           hospitalInchargeId: staffId,
-          medicineName: "Demo Medicine A",
+          medicineName: "Test Medication A (Daily)",
           dosage: "250mg",
           tabletCount: 1,
           scheduledTimes: [hhmm],
@@ -73,7 +74,7 @@ export default function DashboardPage() {
         addDoc(collection(db, "medicineSchedules"), {
           patientId: patientId,
           hospitalInchargeId: staffId,
-          medicineName: "Demo Medicine B",
+          medicineName: "Test Medication B (Urgent)",
           dosage: "100mg",
           tabletCount: 2,
           scheduledTimes: [hhmm],
@@ -86,10 +87,9 @@ export default function DashboardPage() {
 
       toast({ 
         title: "Demo Started", 
-        description: `2 medicines scheduled for ${hhmm}. The alert chime will play indefinitely until you click "Stop Sound".`,
+        description: `2 medicines scheduled for ${hhmm}. Alert chime will play until you stop it.`,
       })
     } catch (e: any) {
-      console.error("Demo failed:", e)
       toast({ variant: "destructive", title: "Demo Failed", description: "Could not add demo medicines." })
     } finally {
       setIsDemoLoading(false)
@@ -129,8 +129,8 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-headline font-bold text-primary">Staff: {hiProfile.name}</h1>
-              <p className="text-muted-foreground">Managing {managedPatients?.length || 0} patients.</p>
+              <h1 className="text-3xl font-headline font-bold text-primary">Staff Dashboard</h1>
+              <p className="text-muted-foreground">Managing {managedPatients?.length || 0} registered patients.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button onClick={handleClearDemoMeds} disabled={isDemoLoading} variant="ghost" className="text-destructive hover:bg-destructive/10 h-12">
@@ -140,14 +140,14 @@ export default function DashboardPage() {
                  {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Demo: Notify 2 Meds Now
               </Button>
               <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm h-12">
-                <Link href="/patients/add"><Plus className="h-5 w-5 mr-2" /> Add Patient</Link>
+                <Link href="/patients/add"><Plus className="h-5 w-5 mr-2" /> Add New Patient</Link>
               </Button>
             </div>
           </div>
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications. The chime will play indefinitely and list both medicines in the alert.</p>
+            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The chime will play indefinitely and list both medicines in the alert toast.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -201,7 +201,7 @@ export default function DashboardPage() {
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medicines. The chime will play indefinitely until you stop it, and it will list both medicines clearly.</p>
+          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule test medicines for the current minute. The alert will stay on screen and the chime will play until you click "Stop Sound".</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
