@@ -13,6 +13,49 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
+// Moved outside the component to prevent re-definition on every render
+const PasswordInput = ({ 
+  value, 
+  onChange, 
+  placeholder, 
+  showPassword, 
+  setShowPassword, 
+  showHint = false 
+}: { 
+  value: string, 
+  onChange: (v: string) => void, 
+  placeholder: string, 
+  showPassword: boolean,
+  setShowPassword: (v: boolean) => void,
+  showHint?: boolean 
+}) => (
+  <div className="space-y-1">
+    <div className="relative">
+      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+      <Input
+        type={showPassword ? "text" : "password"}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
+        className="pl-10 pr-10 h-12 bg-muted/30 border-none"
+      />
+      <button
+        type="button"
+        onClick={() => setShowPassword(!showPassword)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+      >
+        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+      </button>
+    </div>
+    {showHint && (
+      <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 px-1">
+        <AlertCircle className="h-3 w-3" /> Minimum 6 characters required.
+      </p>
+    )}
+  </div>
+)
+
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -63,7 +106,6 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
-      // Store only ID and Name as requested
       await setDoc(doc(db, "hospitalIncharges", userCredential.user.uid), {
         id: userCredential.user.uid,
         name: name,
@@ -114,34 +156,6 @@ export default function LoginPage() {
       </div>
     )
   }
-
-  const PasswordInput = ({ value, onChange, placeholder, showHint = false }: { value: string, onChange: (v: string) => void, placeholder: string, showHint?: boolean }) => (
-    <div className="space-y-1">
-      <div className="relative">
-        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-        <Input
-          type={showPassword ? "text" : "password"}
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required
-          className="pl-10 pr-10 h-12 bg-muted/30 border-none"
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
-        >
-          {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-        </button>
-      </div>
-      {showHint && (
-        <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 px-1">
-          <AlertCircle className="h-3 w-3" /> Minimum 6 characters required.
-        </p>
-      )}
-    </div>
-  )
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -211,7 +225,13 @@ export default function LoginPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Password</label>
-                      <PasswordInput value={password} onChange={setPassword} placeholder="••••••••" />
+                      <PasswordInput 
+                        value={password} 
+                        onChange={setPassword} 
+                        placeholder="••••••••" 
+                        showPassword={showPassword}
+                        setShowPassword={setShowPassword}
+                      />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Staff Sign In"}
@@ -250,7 +270,14 @@ export default function LoginPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Create Password</label>
-                      <PasswordInput value={password} onChange={setPassword} placeholder="••••••••" showHint={true} />
+                      <PasswordInput 
+                        value={password} 
+                        onChange={setPassword} 
+                        placeholder="••••••••" 
+                        showPassword={showPassword}
+                        setShowPassword={setShowPassword}
+                        showHint={true} 
+                      />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create Staff Account"}
