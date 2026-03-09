@@ -9,11 +9,11 @@ import { doc, getDoc, setDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs"
 import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
-// Component defined outside to prevent focus loss issues during state updates
+// Moved outside to ensure stable reference and prevent focus loss during state changes
 const PasswordInput = ({ 
   value, 
   onChange, 
@@ -41,7 +41,7 @@ const PasswordInput = ({
         onChange={(e) => onChange(e.target.value)}
         required
         autoComplete={autoComplete}
-        className="pl-10 pr-10 h-12 bg-muted/30 border-none"
+        className="pl-10 pr-10 h-12 bg-muted/30 border-none focus-visible:ring-primary"
       />
       <button
         type="button"
@@ -53,7 +53,7 @@ const PasswordInput = ({
     </div>
     {showHint && (
       <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 px-1">
-        <AlertCircle className="h-3 w-3" /> Password allows letters, numbers & special characters (@$!%*?&).
+        <AlertCircle className="h-3 w-3" /> Password allows letters, numbers & special characters. Min 6 chars.
       </p>
     )}
   </div>
@@ -67,17 +67,19 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [staffTab, setStaffTab] = useState("login")
+  const [isRedirecting, setIsRedirecting] = useState(false)
   const router = useRouter()
   const auth = useAuth()
   const db = useFirestore()
   const { user, isUserLoading } = useUser()
 
   useEffect(() => {
-    // Only auto-redirect if NOT in the middle of a registration flow
-    if (!isUserLoading && user && staffTab !== "register") {
+    // Only auto-redirect if NOT in the middle of a registration flow and user is logged in
+    if (!isUserLoading && user && staffTab !== "register" && !isRedirecting) {
+      setIsRedirecting(true)
       router.push("/dashboard")
     }
-  }, [user, isUserLoading, router, staffTab])
+  }, [user, isUserLoading, router, staffTab, isRedirecting])
 
   const handleHILogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -102,7 +104,7 @@ export default function LoginPage() {
     if (password.length < 6) {
       toast({
         variant: "destructive",
-        title: "Weak Password",
+        title: "Constraint Error",
         description: "Password must be at least 6 characters long.",
       })
       return
@@ -110,7 +112,7 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      // Create the user
+      // Create the user (this automatically logs them in)
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
       
       // Save profile details
@@ -121,16 +123,16 @@ export default function LoginPage() {
         dateCreated: new Date().toISOString()
       })
 
-      // Sign out immediately as requested - user must log in manually
+      // Sign out immediately as requested - user must log in manually to avoid confusion
       await signOut(auth)
       
       toast({ 
         title: "Account Created!", 
-        description: "Please log in with your new credentials.",
+        description: "Please switch to the 'Login' tab to sign in.",
         action: <CheckCircle2 className="h-5 w-5 text-secondary" />
       })
       
-      // Reset form and switch to login tab
+      // Reset registration form
       setName("")
       setEmail("")
       setPassword("")
@@ -139,7 +141,7 @@ export default function LoginPage() {
     } catch (error: any) {
       let message = error.message;
       if (error.code === 'auth/email-already-in-use') {
-        message = "This email is already registered. Please log in instead.";
+        message = "This email is already registered. Please switch to the Login tab.";
       }
       toast({
         variant: "destructive",
@@ -176,7 +178,7 @@ export default function LoginPage() {
     }
   }
 
-  if (isUserLoading) {
+  if (isUserLoading && !isRedirecting) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -199,8 +201,8 @@ export default function LoginPage() {
         <CardContent className="pt-6">
           <Tabs defaultValue="patient" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-8 bg-muted/50 p-1">
-              <TabsTrigger value="patient" className="data-[state=active]:bg-white dark:data-[state=active]:bg-background">Patient</TabsTrigger>
-              <TabsTrigger value="staff" className="data-[state=active]:bg-white dark:data-[state=active]:bg-background">Hospital Staff</TabsTrigger>
+              <TabsTrigger value="patient">Patient</TabsTrigger>
+              <TabsTrigger value="staff">Hospital Staff</TabsTrigger>
             </TabsList>
             
             <TabsContent value="patient">
@@ -214,15 +216,14 @@ export default function LoginPage() {
                       value={patientId}
                       onChange={(e) => setPatientId(e.target.value)}
                       required
-                      autoComplete="username"
-                      className="pl-10 h-12 bg-muted/30 border-none focus-visible:ring-primary"
+                      className="pl-10 h-12 bg-muted/30 border-none"
                     />
                   </div>
                   <p className="text-xs text-muted-foreground font-medium bg-accent/50 p-2 rounded-md mt-2">
                     Enter the unique ID provided by your hospital staff.
                   </p>
                 </div>
-                <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary hover:bg-primary/90 transition-all shadow-sm">
+                <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary shadow-sm">
                   {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "View My Schedule"}
                 </Button>
               </form>
@@ -247,7 +248,6 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
-                          autoComplete="email"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -263,7 +263,7 @@ export default function LoginPage() {
                         autoComplete="current-password"
                       />
                     </div>
-                    <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
+                    <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground shadow-sm">
                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Staff Sign In"}
                     </Button>
                   </form>
@@ -280,7 +280,7 @@ export default function LoginPage() {
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           required
-                          autoComplete="name"
+                          autoComplete="new-name"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -295,7 +295,7 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
-                          autoComplete="off"
+                          autoComplete="new-email"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -312,7 +312,7 @@ export default function LoginPage() {
                         autoComplete="new-password"
                       />
                     </div>
-                    <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
+                    <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground shadow-sm">
                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create Staff Account"}
                     </Button>
                   </form>
