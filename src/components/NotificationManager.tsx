@@ -1,18 +1,25 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import * as Tone from "tone"
-import { storage, Medication } from "@/lib/storage"
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase"
 import { toast } from "@/hooks/use-toast"
-import { Pill, BellRing } from "lucide-react"
+import { Pill } from "lucide-react"
+import { collection, query, where } from "firebase/firestore"
 
 export function NotificationManager() {
-  const [meds, setMeds] = useState<Medication[]>([])
+  const { user } = useUser()
+  const db = useFirestore()
+
+  const medsQuery = useMemoFirebase(() => {
+    if (!user) return null
+    return query(collection(db, "medicineSchedules"), where("patientId", "==", user.uid), where("isActive", "==", true))
+  }, [user, db])
+
+  const { data: meds } = useCollection(medsQuery)
 
   useEffect(() => {
-    const loadMeds = () => setMeds(storage.getMedications())
-    loadMeds()
-    const intervalId = setInterval(loadMeds, 10000) // Check storage changes every 10s
+    if (!meds) return
 
     const checkInterval = setInterval(() => {
       const now = new Date()
@@ -21,14 +28,14 @@ export function NotificationManager() {
 
       // Only trigger at the start of the minute
       if (seconds === 0) {
-        const medsToTake = storage.getMedications().filter((m) => m.time === currentHHMM)
+        const medsToTake = meds.filter((m) => m.scheduledTimes.includes(currentHHMM))
 
         if (medsToTake.length > 0) {
           playNotificationSound()
           medsToTake.forEach((m) => {
             toast({
               title: "Time for Medication!",
-              description: `Please take ${m.dosage} of ${m.name}.`,
+              description: `Please take ${m.dosage} of ${m.medicineName}.`,
               action: (
                 <div className="flex items-center gap-2 text-secondary">
                   <Pill className="h-4 w-4" />
@@ -40,18 +47,19 @@ export function NotificationManager() {
       }
     }, 1000)
 
-    return () => {
-      clearInterval(intervalId)
-      clearInterval(checkInterval)
-    }
-  }, [])
+    return () => clearInterval(checkInterval)
+  }, [meds])
 
   const playNotificationSound = async () => {
-    await Tone.start()
-    const synth = new Tone.PolySynth().toDestination()
-    const now = Tone.now()
-    synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now)
-    synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now + 0.2)
+    try {
+      await Tone.start()
+      const synth = new Tone.PolySynth().toDestination()
+      const now = Tone.now()
+      synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now)
+      synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now + 0.2)
+    } catch (e) {
+      console.warn("Audio playback failed", e)
+    }
   }
 
   return null

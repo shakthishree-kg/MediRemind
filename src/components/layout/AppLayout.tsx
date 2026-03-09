@@ -1,31 +1,49 @@
-
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
-import { storage, Patient } from "@/lib/storage"
+import { useUser, useFirestore, useDoc } from "@/firebase"
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import { Pill, LayoutDashboard, List, User, BrainCircuit, LogOut } from "lucide-react"
+import { Pill, LayoutDashboard, List, User, BrainCircuit, LogOut, Loader2 } from "lucide-react"
 import { NotificationManager } from "@/components/NotificationManager"
+import { doc } from "firebase/firestore"
 import Link from "next/link"
+import { getAuth, signOut } from "firebase/auth"
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [user, setUser] = useState<Patient | null>(null)
+  const { user, isUserLoading } = useUser()
+  const db = useFirestore()
+
+  // Attempt to load HI profile or Patient profile to show correct name in header
+  const hiRef = user ? doc(db, "hospitalIncharges", user.uid) : null
+  const { data: hiProfile } = useDoc(hiRef)
+
+  const patientRef = user && !hiProfile ? doc(db, "patients", user.uid) : null
+  const { data: patientProfile } = useDoc(patientRef)
+
+  const displayName = hiProfile?.name || patientProfile?.name || user?.email || "User"
+  const displayId = hiProfile ? "Staff" : (patientProfile?.id || user?.uid?.slice(0, 8))
 
   useEffect(() => {
-    const loggedUser = storage.getUser()
-    if (!loggedUser) {
+    if (!isUserLoading && !user) {
       router.push("/login")
-    } else {
-      setUser(loggedUser)
     }
-  }, [router])
+  }, [user, isUserLoading, router])
 
-  const handleLogout = () => {
-    storage.clearUser()
+  const handleLogout = async () => {
+    const auth = getAuth()
+    await signOut(auth)
     router.push("/login")
+  }
+
+  if (isUserLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   if (!user) return null
@@ -53,18 +71,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === "/medications"} tooltip="Medications">
-                <Link href="/medications" className="flex items-center gap-3">
-                  <List className="h-5 w-5" />
-                  <span className="font-medium">All Medications</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={pathname === "/profile"} tooltip="Profile">
                 <Link href="/profile" className="flex items-center gap-3">
                   <User className="h-5 w-5" />
-                  <span className="font-medium">Patient Profile</span>
+                  <span className="font-medium">Profile</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -92,12 +102,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="flex h-16 items-center border-b px-6 bg-white/50 backdrop-blur-md sticky top-0 z-10">
           <SidebarTrigger />
           <div className="ml-4 font-headline font-semibold text-lg text-primary capitalize">
-            {pathname.split("/")[1] || "Dashboard"}
+            {pathname.split("/")[1]?.replace(/-/g, " ") || "Dashboard"}
           </div>
           <div className="ml-auto flex items-center gap-4">
             <div className="text-right">
-              <p className="text-sm font-medium text-foreground">{user.name}</p>
-              <p className="text-xs text-muted-foreground">ID: {user.id}</p>
+              <p className="text-sm font-medium text-foreground">{displayName}</p>
+              <p className="text-xs text-muted-foreground">ID: {displayId}</p>
             </div>
           </div>
         </header>
