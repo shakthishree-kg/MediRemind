@@ -1,8 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import * as Tone from "tonal" // Note: Tone.js is actually 'tone' in package.json, using imported 'tone' below
-import * as ToneJS from "tone"
+import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { toast } from "@/hooks/use-toast"
 import { Pill, Hash, BellRing } from "lucide-react"
@@ -14,11 +13,11 @@ export function NotificationManager() {
   const lastNotifiedMinute = useRef<string | null>(null)
   const [audioStarted, setAudioStarted] = useState(false)
 
-  // Start Tone.js on first user interaction
+  // Start Tone.js on first user interaction to satisfy browser policy
   useEffect(() => {
     const handleGesture = async () => {
       if (!audioStarted) {
-        await ToneJS.start()
+        await Tone.start()
         setAudioStarted(true)
         window.removeEventListener("click", handleGesture)
       }
@@ -110,13 +109,13 @@ export function NotificationManager() {
 
   const playNotificationSound = async () => {
     try {
-      const synth = new ToneJS.PolySynth().toDestination()
-      const now = ToneJS.now()
+      const synth = new Tone.PolySynth().toDestination()
+      const now = Tone.now()
       // Pleasant "Ding-Dong" chime pattern
       synth.triggerAttackRelease(["E5", "C5"], "8n", now)
       synth.triggerAttackRelease(["G5", "E5"], "8n", now + 0.3)
     } catch (e) {
-      // Fail silently (browser blocks autoplay)
+      // Fail silently (browser blocks autoplay until user interaction)
     }
   }
 

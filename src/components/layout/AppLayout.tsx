@@ -19,7 +19,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<"light" | "dark" | "light">("light")
   const [currentTime, setCurrentTime] = useState<string>("")
 
-  // Clock effect to display current time
+  // Clock effect to display current time on every page
   useEffect(() => {
     const updateClock = () => {
       const now = new Date()

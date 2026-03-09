@@ -133,7 +133,7 @@ export default function LoginPage() {
         dateCreated: new Date().toISOString()
       })
 
-      // IMPORTANT: Sign out to prevent automatic entry
+      // IMPORTANT: Sign out immediately to prevent auto-entry as requested
       await signOut(auth)
       
       toast({ 

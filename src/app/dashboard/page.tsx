@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const [patientSessionId, setPatientSessionId] = useState<string | null>(null)
   const [isDemoLoading, setIsDemoLoading] = useState(false)
 
-  // Retrieve patient ID from local storage if logged in anonymously
+  // Retrieve patient ID from local storage if logged in via name/ID flow
   useEffect(() => {
     if (typeof window !== "undefined") {
       setPatientSessionId(localStorage.getItem("mediremind_patient_id"))
@@ -34,7 +34,7 @@ export default function DashboardPage() {
   }, [user, hiProfile, db])
   const { data: managedPatients, isLoading: isPatientsLoading } = useCollection(patientsQuery)
 
-  // Determine which patient ID to use for the view
+  // Determine which patient ID to use for the view (logged in UID or session ID)
   const targetPatientId = hiProfile ? null : (patientSessionId || user?.uid)
   
   const patientProfileRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
