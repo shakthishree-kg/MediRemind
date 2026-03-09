@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useMemoFirebase, useUser, useCollection, useDoc } from "@/firebase"
+import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,7 @@ import { useEffect, useState } from "react"
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser()
+  const db = useFirestore()
   const [patientSessionId, setPatientSessionId] = useState<string | null>(null)
 
   // Retrieve patient ID from local storage if logged in anonymously
@@ -22,27 +23,26 @@ export default function DashboardPage() {
   }, [])
   
   // Check if current user is an HI
-  const hiRef = useMemoFirebase(() => user ? doc(collection(process.env.NEXT_PUBLIC_FIRESTORE_DB || "hospitalIncharges"), user.uid) : null, [user])
+  const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile, isLoading: isHiLoading } = useDoc(hiRef)
 
   // If HI, list patients they manage
   const patientsQuery = useMemoFirebase(() => {
-    if (!user || !hiProfile) return null
-    return query(collection(process.env.NEXT_PUBLIC_FIRESTORE_DB || "patients"), where("hospitalInchargeId", "==", user.uid))
-  }, [user, hiProfile])
+    if (!user || !hiProfile || !db) return null
+    return query(collection(db, "patients"), where("hospitalInchargeId", "==", user.uid))
+  }, [user, hiProfile, db])
   const { data: managedPatients, isLoading: isPatientsLoading } = useCollection(patientsQuery)
 
   // If Patient (anonymous or specific UID), find their profile and meds
-  // Note: For MVP we use the stored patientSessionId if UID doesn't match a patient doc
   const targetPatientId = hiProfile ? null : (patientSessionId || user?.uid)
   
-  const patientProfileRef = useMemoFirebase(() => targetPatientId ? doc(collection(process.env.NEXT_PUBLIC_FIRESTORE_DB || "patients"), targetPatientId) : null, [targetPatientId])
+  const patientProfileRef = useMemoFirebase(() => (targetPatientId && db) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db])
   const { data: patientProfile, isLoading: isPatientProfileLoading } = useDoc(patientProfileRef)
 
   const medsQuery = useMemoFirebase(() => {
-    if (!targetPatientId || hiProfile) return null
-    return query(collection(process.env.NEXT_PUBLIC_FIRESTORE_DB || "medicineSchedules"), where("patientId", "==", targetPatientId))
-  }, [targetPatientId, hiProfile])
+    if (!targetPatientId || hiProfile || !db) return null
+    return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
+  }, [targetPatientId, hiProfile, db])
   const { data: patientMeds } = useCollection(medsQuery)
 
   if (isUserLoading || isHiLoading || isPatientsLoading || isPatientProfileLoading) {
@@ -91,7 +91,7 @@ export default function DashboardPage() {
                 <CardContent className="pt-2 bg-muted/20">
                    <Button asChild variant="outline" size="sm" className="w-full bg-white hover:bg-secondary hover:text-white transition-all">
                       <Link href={`/patients/${p.id}`}>
-                        View Schedule <ArrowRight className="ml-2 h-4 w-4" />
+                        Manage Patient <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                    </Button>
                 </CardContent>

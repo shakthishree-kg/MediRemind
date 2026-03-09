@@ -63,10 +63,10 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+      // Store only ID and Name as requested
       await setDoc(doc(db, "hospitalIncharges", userCredential.user.uid), {
         id: userCredential.user.uid,
         name: name,
-        email: email,
         dateCreated: new Date().toISOString()
       })
       toast({ title: "Account Created", description: "Welcome to MediRemind Staff Portal." })
