@@ -49,14 +49,14 @@ export function NotificationManager() {
           })
         }
       }
-    }, 1000) // Check every second to be precise
+    }, 1000)
 
     return () => clearInterval(checkInterval)
   }, [meds])
 
   const playNotificationSound = async () => {
     try {
-      // Initialize Tone if it hasn't started (requires user gesture elsewhere in app)
+      // Browsers require a user gesture to start AudioContext
       if (Tone.getContext().state !== "running") {
         await Tone.start()
       }
@@ -64,12 +64,12 @@ export function NotificationManager() {
       const synth = new Tone.PolySynth().toDestination()
       const now = Tone.now()
       
-      // A pleasant "ding-dong" chime
+      // A pleasant "ding-dong" chime perfectly synced with your device
       synth.triggerAttackRelease(["E5", "C5"], "8n", now)
       synth.triggerAttackRelease(["G5", "E5"], "8n", now + 0.3)
       
     } catch (e) {
-      console.warn("Audio playback failed. This is usually due to browser autoplay policies.", e)
+      // Fail silently if browser blocks sound due to no user interaction yet
     }
   }
 

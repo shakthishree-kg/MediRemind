@@ -13,21 +13,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
-// Moved outside the component to prevent re-definition on every render
+// Component defined outside to prevent focus loss issues during state updates
 const PasswordInput = ({ 
   value, 
   onChange, 
   placeholder, 
   showPassword, 
   setShowPassword, 
-  showHint = false 
+  showHint = false,
+  autoComplete = "current-password"
 }: { 
   value: string, 
   onChange: (v: string) => void, 
   placeholder: string, 
   showPassword: boolean,
   setShowPassword: (v: boolean) => void,
-  showHint?: boolean 
+  showHint?: boolean,
+  autoComplete?: string
 }) => (
   <div className="space-y-1">
     <div className="relative">
@@ -38,6 +40,7 @@ const PasswordInput = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required
+        autoComplete={autoComplete}
         className="pl-10 pr-10 h-12 bg-muted/30 border-none"
       />
       <button
@@ -50,7 +53,7 @@ const PasswordInput = ({
     </div>
     {showHint && (
       <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 px-1">
-        <AlertCircle className="h-3 w-3" /> Minimum 6 characters (Letters, Numbers & @$!%*?& allowed).
+        <AlertCircle className="h-3 w-3" /> Password allows letters, numbers & special characters (@$!%*?&).
       </p>
     )}
   </div>
@@ -118,12 +121,12 @@ export default function LoginPage() {
         dateCreated: new Date().toISOString()
       })
 
-      // IMPORTANT: Sign out immediately so they don't auto-enter
+      // Sign out immediately as requested - user must log in manually
       await signOut(auth)
       
       toast({ 
-        title: "Account Created Successfully!", 
-        description: "You can now log in with your credentials.",
+        title: "Account Created!", 
+        description: "Please log in with your new credentials.",
         action: <CheckCircle2 className="h-5 w-5 text-secondary" />
       })
       
@@ -134,10 +137,14 @@ export default function LoginPage() {
       setStaffTab("login")
       
     } catch (error: any) {
+      let message = error.message;
+      if (error.code === 'auth/email-already-in-use') {
+        message = "This email is already registered. Please log in instead.";
+      }
       toast({
         variant: "destructive",
         title: "Registration Failed",
-        description: error.message,
+        description: message,
       })
     } finally {
       setLoading(false)
@@ -207,11 +214,12 @@ export default function LoginPage() {
                       value={patientId}
                       onChange={(e) => setPatientId(e.target.value)}
                       required
+                      autoComplete="username"
                       className="pl-10 h-12 bg-muted/30 border-none focus-visible:ring-primary"
                     />
                   </div>
                   <p className="text-xs text-muted-foreground font-medium bg-accent/50 p-2 rounded-md mt-2">
-                    Enter the unique ID provided by your hospital staff to view your schedule.
+                    Enter the unique ID provided by your hospital staff.
                   </p>
                 </div>
                 <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary hover:bg-primary/90 transition-all shadow-sm">
@@ -239,6 +247,7 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
+                          autoComplete="email"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -251,6 +260,7 @@ export default function LoginPage() {
                         placeholder="••••••••" 
                         showPassword={showPassword}
                         setShowPassword={setShowPassword}
+                        autoComplete="current-password"
                       />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
@@ -270,6 +280,7 @@ export default function LoginPage() {
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           required
+                          autoComplete="name"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -284,6 +295,7 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
+                          autoComplete="off"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -297,6 +309,7 @@ export default function LoginPage() {
                         showPassword={showPassword}
                         setShowPassword={setShowPassword}
                         showHint={true} 
+                        autoComplete="new-password"
                       />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
