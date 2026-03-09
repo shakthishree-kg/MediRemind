@@ -4,14 +4,7 @@ service cloud.firestore {
 
     /**
      * MediRemind Security Rules
-     * 
-     * Core Philosophy:
-     * This ruleset enforces a centralized management model where Hospital Incharges (staff) 
-     * have full control over patient records and medication schedules. Patients have 
-     * read-only access to their own data via lookup IDs.
      */
-
-    // --- Helper Functions ---
 
     function isSignedIn() {
       return request.auth != null;
@@ -25,39 +18,28 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/hospitalIncharges/$(request.auth.uid));
     }
 
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
     // --- Collection Rules ---
 
     match /hospitalIncharges/{hospitalInchargeId} {
       allow get: if isOwner(hospitalInchargeId) || isHospitalIncharge();
       allow list: if isHospitalIncharge();
       allow create: if isOwner(hospitalInchargeId);
-      allow update: if isExistingOwner(hospitalInchargeId);
-      allow delete: if isExistingOwner(hospitalInchargeId);
+      allow update: if isOwner(hospitalInchargeId);
+      allow delete: if isOwner(hospitalInchargeId);
     }
 
     match /patients/{patientId} {
-      // Allow any signed-in user (including anonymous) to 'get' a record for verification purposes
-      // The app handles name verification
+      // Allow lookup by any signed-in user for the name verification flow
       allow get: if isSignedIn();
       allow list: if isHospitalIncharge();
 
-      allow create: if isHospitalIncharge() && request.resource.data.hospitalInchargeId == request.auth.uid;
-      allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
-      allow delete: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
+      allow create, update, delete: if isHospitalIncharge();
     }
 
     match /medicineSchedules/{medicineScheduleId} {
-      // Allow patients to see their own schedules if they are signed in
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-
-      allow create: if isHospitalIncharge() && request.resource.data.hospitalInchargeId == request.auth.uid;
-      allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
-      allow delete: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
+      // Allow both staff and patients (signed-in) to manage schedules
+      // This enables the "Demo" feature for patients and central management for staff
+      allow get, list, create, update, delete: if isSignedIn();
     }
   }
 }

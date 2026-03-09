@@ -15,7 +15,6 @@ export function NotificationManager() {
   const [audioStarted, setAudioStarted] = useState(false)
   const activeLoopRef = useRef<Tone.Loop | null>(null)
 
-  // Start Tone.js on first user interaction to satisfy browser policy
   useEffect(() => {
     const handleGesture = async () => {
       if (!audioStarted) {
@@ -28,36 +27,17 @@ export function NotificationManager() {
     return () => window.removeEventListener("click", handleGesture)
   }, [audioStarted])
 
-  // Determine the correct patient ID to listen for (if patient)
   const patientSessionId = typeof window !== "undefined" ? localStorage.getItem("mediremind_patient_id") : null
-  
-  // Check if current user is an HI
   const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile } = useDoc(hiRef)
 
   const medsQuery = useMemoFirebase(() => {
     if (!db || !user || isUserLoading) return null
-    
-    // If staff, monitor all patients they manage
     if (hiProfile) {
-      return query(
-        collection(db, "medicineSchedules"), 
-        where("hospitalInchargeId", "==", user.uid), 
-        where("isActive", "==", true)
-      )
+      return query(collection(db, "medicineSchedules"), where("hospitalInchargeId", "==", user.uid), where("isActive", "==", true))
     }
-    
-    // If patient, monitor their own schedule
     const targetId = patientSessionId || user.uid
-    if (targetId) {
-      return query(
-        collection(db, "medicineSchedules"), 
-        where("patientId", "==", targetId), 
-        where("isActive", "==", true)
-      )
-    }
-    
-    return null
+    return targetId ? query(collection(db, "medicineSchedules"), where("patientId", "==", targetId), where("isActive", "==", true)) : null
   }, [user, isUserLoading, hiProfile, patientSessionId, db])
 
   const { data: meds } = useCollection(medsQuery)
@@ -82,10 +62,10 @@ export function NotificationManager() {
 
         if (medsToTake.length > 0) {
           lastNotifiedMinute.current = currentHHMM
-          playNotificationSound(30) // Play for 30 seconds
+          playNotificationSound(30)
           
           toast({
-            title: hiProfile ? "Staff Alert: Patient Meds Due" : "Time for Your Medication!",
+            title: "Medicine Time!",
             description: (
               <div className="space-y-3 mt-3">
                 <div className="flex items-center gap-2 text-sm font-medium border-b pb-2 text-primary">
@@ -93,16 +73,11 @@ export function NotificationManager() {
                 </div>
                 {medsToTake.map((m, idx) => (
                   <div key={idx} className="flex flex-col border-l-4 border-secondary pl-3 py-1 bg-secondary/5 rounded-r-md">
-                    <span className="font-bold text-primary flex items-center gap-2">
-                      <Pill className="h-4 w-4" />
-                      {m.medicineName}
-                    </span>
+                    <span className="font-bold text-primary flex items-center gap-2"><Pill className="h-4 w-4" />{m.medicineName}</span>
                     <span className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
                        <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">{m.dosage}</span>
                        <span>•</span>
-                       <span className="flex items-center gap-0.5 text-secondary font-bold">
-                         <Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)
-                       </span>
+                       <span className="flex items-center gap-0.5 text-secondary font-bold"><Hash className="h-3 w-3" /> {m.tabletCount || 1} tablet(s)</span>
                     </span>
                   </div>
                 ))}
@@ -110,46 +85,31 @@ export function NotificationManager() {
             ),
             action: (
               <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-secondary text-secondary-foreground">
-                <VolumeX className="h-4 w-4 mr-1" /> Stop Alert
+                <VolumeX className="h-4 w-4 mr-1" /> Stop Chime
               </ToastAction>
             ),
-            duration: 30000, // Show toast for 30 seconds to match audio
+            duration: 30000,
           })
         }
       }
     }, 1000)
 
     return () => clearInterval(checkInterval)
-  }, [meds, hiProfile])
+  }, [meds])
 
   const playNotificationSound = async (durationSeconds: number) => {
     if (!audioStarted) return
-    
-    // Stop any existing sound first
     stopCurrentSound()
-    
     try {
       const synth = new Tone.PolySynth(Tone.Synth).toDestination()
-      
-      // Create a repeating loop of the "Ding-Dong" chime
       const loop = new Tone.Loop((time) => {
         synth.triggerAttackRelease(["E5", "C5"], "8n", time)
         synth.triggerAttackRelease(["G5", "E5"], "8n", time + 0.5)
       }, "2n").start(0)
-
       Tone.getTransport().start()
       activeLoopRef.current = loop
-
-      // Stop the loop after the specified duration automatically if not stopped manually
-      setTimeout(() => {
-        if (activeLoopRef.current === loop) {
-          stopCurrentSound()
-        }
-      }, durationSeconds * 1000)
-
-    } catch (e) {
-      console.error("Audio playback failed", e)
-    }
+      setTimeout(() => { if (activeLoopRef.current === loop) stopCurrentSound() }, durationSeconds * 1000)
+    } catch (e) { console.error("Audio playback failed", e) }
   }
 
   return null
