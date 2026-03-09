@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "HospitalIncharge": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HospitalIncharge",
+      "type": "object",
+      "description": "Represents a hospital incharge or administrative staff member responsible for managing patient details and medication schedules within the MediRemind application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the HospitalIncharge entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the hospital incharge."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the hospital incharge, used for identification.",
+          "format": "email"
+        },
+        "dateCreated": {
+          "type": "string",
+          "description": "Timestamp when this hospital incharge record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "dateCreated"
+      ]
+    },
+    "Patient": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Patient",
+      "type": "object",
+      "description": "Represents a patient whose medication schedule is managed within the MediRemind application. Patient details are added and managed by a Hospital Incharge.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Patient entity (Patient ID)."
+        },
+        "hospitalInchargeId": {
+          "type": "string",
+          "description": "Reference to the HospitalIncharge who created or last managed this patient's details. (Relationship: HospitalIncharge 1:N Patient)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the patient."
+        },
+        "pictureUrl": {
+          "type": "string",
+          "description": "URL to the patient's profile picture.",
+          "format": "uri"
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The patient's date of birth.",
+          "format": "date"
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "The primary contact number for the patient."
+        },
+        "emergencyContactName": {
+          "type": "string",
+          "description": "The name of an emergency contact person for the patient."
+        },
+        "emergencyContactNumber": {
+          "type": "string",
+          "description": "The contact number for the patient's emergency contact."
+        },
+        "medicalConditions": {
+          "type": "array",
+          "description": "A list of chronic or significant medical conditions the patient has.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allergies": {
+          "type": "array",
+          "description": "A list of known allergies the patient has.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dateRegistered": {
+          "type": "string",
+          "description": "Timestamp when this patient record was first registered in the system.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "hospitalInchargeId",
+        "name",
+        "dateRegistered"
+      ]
+    },
+    "MedicineSchedule": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MedicineSchedule",
+      "type": "object",
+      "description": "Represents a scheduled medication dosage for a specific patient, including details about the medicine, dosage, and timings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MedicineSchedule entity."
+        },
+        "patientId": {
+          "type": "string",
+          "description": "Reference to the Patient for whom this medicine is scheduled. (Relationship: Patient 1:N MedicineSchedule)"
+        },
+        "medicineName": {
+          "type": "string",
+          "description": "The name of the medicine."
+        },
+        "dosage": {
+          "type": "string",
+          "description": "The dosage amount of the medicine (e.g., '10mg', '2 pills')."
+        },
+        "scheduledTimes": {
+          "type": "array",
+          "description": "An array of specific times of day (e.g., '08:00', '14:30') when the medicine should be taken.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frequency": {
+          "type": "string",
+          "description": "Describes how often the medicine should be taken (e.g., 'daily', 'twice a day', 'every other day', 'as needed')."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The date when this medicine schedule begins.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The date when this medicine schedule ends. Can be null if ongoing.",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any specific instructions or notes for taking this medicine."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if this medication schedule is currently active."
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "description": "Timestamp when this medicine schedule was last modified.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "patientId",
+        "medicineName",
+        "dosage",
+        "scheduledTimes",
+        "frequency",
+        "startDate",
+        "isActive",
+        "lastModifiedDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/hospitalIncharges/{hospitalInchargeId}",
+        "definition": {
+          "entityName": "HospitalIncharge",
+          "schema": {
+            "$ref": "#/backend/entities/HospitalIncharge"
+          },
+          "description": "Profile data for a Hospital Incharge. The document ID matches the Firebase Auth UID. This collection also implicitly defines the 'HospitalIncharge' role, granting specific management permissions.",
+          "params": [
+            {
+              "name": "hospitalInchargeId",
+              "description": "The unique identifier for the Hospital Incharge, which corresponds to their Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/patients/{patientId}",
+        "definition": {
+          "entityName": "Patient",
+          "schema": {
+            "$ref": "#/backend/entities/Patient"
+          },
+          "description": "Patient details, managed by a Hospital Incharge. The document ID matches the Firebase Auth UID for patients. Includes denormalized 'hospitalInchargeId' to allow direct access control by the managing Hospital Incharge and enable efficient listing of patients per HI, thereby ensuring Authorization Independence.",
+          "params": [
+            {
+              "name": "patientId",
+              "description": "The unique identifier for the Patient, which corresponds to their Firebase Authentication UID for patient logins."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/medicineSchedules/{medicineScheduleId}",
+        "definition": {
+          "entityName": "MedicineSchedule",
+          "schema": {
+            "$ref": "#/backend/entities/MedicineSchedule"
+          },
+          "description": "Individual medicine schedules for patients, managed by a Hospital Incharge. Includes denormalized 'patientId' for patient self-access and 'hospitalInchargeId' for Hospital Incharge management. This denormalization supports Authorization Independence and enables efficient querying for both patients and Hospital Incharges.",
+          "params": [
+            {
+              "name": "medicineScheduleId",
+              "description": "The unique identifier for a specific medicine schedule entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The proposed Firestore structure prioritizes secure, scalable, and debuggable access control by strictly adhering to the core design principles. The primary strategy employed is **Authorization Independence via Denormalization** and **Structural Segregation**, enabling robust and simple security rules.\n\n1.  **Authorization Independence (CRITICAL):** This is achieved by denormalizing ownership and management IDs directly into the relevant documents:\n    *   Each `Patient` document (`/patients/{patientId}`) explicitly stores its managing `hospitalInchargeId`. This allows a Hospital Incharge to directly query and access patients they manage without requiring a `get()` operation on a parent `hospitalIncharge` document, thus avoiding hierarchical dependencies and supporting atomic operations.\n    *   Each `MedicineSchedule` document (`/medicineSchedules/{medicineScheduleId}`) explicitly stores both its associated `patientId` and the `hospitalInchargeId` of the managing incharge. This eliminates the need for `get()` calls on `patient` or `hospitalIncharge` documents when accessing schedules, ensuring authorization checks are atomic and independent.\n\n2.  **QAPs (Rules are not Filters):** The structure facilitates Queryable Access Patterns:\n    *   **Hospital Incharge perspective:** By denormalizing `hospitalInchargeId` into `Patient` and `MedicineSchedule` documents, a Hospital Incharge can efficiently list all patients they manage using a `where('hospitalInchargeId', '==', request.auth.uid)` query on the `/patients` collection. Similarly, they can list all medicine schedules they oversee using `where('hospitalInchargeId', '==', request.auth.uid)` on the `/medicineSchedules` collection. This satisfies the requirement for the HI to \"display all the medicine and counts\" across all their patients.\n    *   **Patient perspective:** Patients can securely access their own profile via `get('/patients/$(request.auth.uid)')` and list their own medication schedules using `where('patientId', '==', request.auth.uid)` on the `/medicineSchedules` collection.\n\n3.  **Structural Segregation:** Separate top-level collections are used for `hospitalIncharges`, `patients`, and `medicineSchedules`. Each collection contains documents with a homogeneous security posture:\n    *   `/hospitalIncharges/{hospitalInchargeId}`: Stores individual Hospital Incharge profiles, accessible only by the respective incharge. This also implicitly defines the 'Hospital Incharge' role.\n    *   `/patients/{patientId}`: Stores individual patient profiles, accessible by the patient themselves and their managing Hospital Incharge.\n    *   `/medicineSchedules/{medicineScheduleId}`: Stores individual medicine schedules, accessible by the associated patient and the managing Hospital Incharge.\n\nThis design ensures simple and efficient Firestore security rules by making access decisions directly from the document's fields, supporting atomic operations, and enabling powerful, secure list queries."
+  }
+}
