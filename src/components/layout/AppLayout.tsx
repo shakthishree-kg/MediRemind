@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -73,19 +74,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   <BrainCircuit className="h-5 w-5" />
                   <span className="font-medium">Drug Info (AI)</span>
                 </Link>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarContent>
-          <div className="mt-auto p-4">
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-3 w-full p-2 text-muted-foreground hover:text-destructive transition-colors"
-            >
-              <LogOut className="h-5 w-5" />
-              <span className="font-medium">Logout</span>
-            </button>
-          </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarContent>
+        <div className="mt-auto p-4">
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 w-full p-2 text-muted-foreground hover:text-destructive transition-colors"
+          >
+            <LogOut className="h-5 w-5" />
+            <span className="font-medium">Logout</span>
+          </button>
+        </div>
       </Sidebar>
       <SidebarInset className="bg-background">
         <header className="flex h-16 items-center border-b px-6 bg-white/50 backdrop-blur-md sticky top-0 z-10">
