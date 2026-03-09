@@ -14,6 +14,7 @@ export function NotificationManager() {
   const lastNotifiedMinute = useRef<string | null>(null)
   const [audioStarted, setAudioStarted] = useState(false)
   const activeLoopRef = useRef<Tone.Loop | null>(null)
+  const activeSynthRef = useRef<Tone.PolySynth | null>(null)
 
   useEffect(() => {
     const handleGesture = async () => {
@@ -34,8 +35,10 @@ export function NotificationManager() {
   const medsQuery = useMemoFirebase(() => {
     if (!db || !user || isUserLoading) return null
     if (hiProfile) {
+      // Staff sees all active meds they manage
       return query(collection(db, "medicineSchedules"), where("hospitalInchargeId", "==", user.uid), where("isActive", "==", true))
     }
+    // Patients see their own meds
     const targetId = patientSessionId || user.uid
     return targetId ? query(collection(db, "medicineSchedules"), where("patientId", "==", targetId), where("isActive", "==", true)) : null
   }, [user, isUserLoading, hiProfile, patientSessionId, db])
@@ -48,6 +51,12 @@ export function NotificationManager() {
       activeLoopRef.current.dispose()
       activeLoopRef.current = null
     }
+    if (activeSynthRef.current) {
+      activeSynthRef.current.releaseAll()
+      activeSynthRef.current.dispose()
+      activeSynthRef.current = null
+    }
+    Tone.getTransport().stop()
   }
 
   useEffect(() => {
@@ -58,34 +67,39 @@ export function NotificationManager() {
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
       if (lastNotifiedMinute.current !== currentHHMM) {
-        const medsToTake = meds.filter((m) => m.scheduledTimes.includes(currentHHMM))
+        const medsToTake = meds.filter((m) => m.scheduledTimes && m.scheduledTimes.includes(currentHHMM))
 
         if (medsToTake.length > 0) {
           lastNotifiedMinute.current = currentHHMM
           playNotificationSound(30)
           
           toast({
-            title: "Medicine Time!",
+            title: "Medicine Alert!",
             description: (
-              <div className="space-y-3 mt-3">
-                <div className="flex items-center gap-2 text-sm font-medium border-b pb-2 text-primary">
-                  <BellRing className="h-4 w-4" /> Scheduled for {currentHHMM}
+              <div className="space-y-3 mt-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-lg w-fit">
+                  <BellRing className="h-4 w-4 text-secondary" /> Due Now: {currentHHMM}
                 </div>
-                {medsToTake.map((m, idx) => (
-                  <div key={idx} className="flex flex-col border-l-4 border-secondary pl-3 py-1 bg-secondary/5 rounded-r-md">
-                    <span className="font-bold text-primary flex items-center gap-2"><Pill className="h-4 w-4" />{m.medicineName}</span>
-                    <span className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
-                       <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">{m.dosage}</span>
-                       <span>•</span>
-                       <span className="flex items-center gap-0.5 text-secondary font-bold"><Hash className="h-3 w-3" /> {m.tabletCount || 1} tablet(s)</span>
-                    </span>
-                  </div>
-                ))}
+                <div className="space-y-2">
+                  {medsToTake.map((m, idx) => (
+                    <div key={idx} className="flex flex-col border-l-4 border-secondary pl-3 py-2 bg-muted/30 rounded-r-md">
+                      <span className="font-bold text-primary flex items-center gap-2">
+                        <Pill className="h-4 w-4" /> {m.medicineName}
+                      </span>
+                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-medium">
+                         <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded">{m.dosage}</span>
+                         <span>•</span>
+                         <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] text-muted-foreground italic pt-1">The chime will play for 30 seconds unless stopped.</p>
               </div>
             ),
             action: (
-              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-secondary text-secondary-foreground">
-                <VolumeX className="h-4 w-4 mr-1" /> Stop Chime
+              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-primary text-white hover:bg-primary/90">
+                <VolumeX className="h-4 w-4 mr-1" /> Stop Sound
               </ToastAction>
             ),
             duration: 30000,
@@ -102,14 +116,22 @@ export function NotificationManager() {
     stopCurrentSound()
     try {
       const synth = new Tone.PolySynth(Tone.Synth).toDestination()
+      activeSynthRef.current = synth
+      
       const loop = new Tone.Loop((time) => {
-        synth.triggerAttackRelease(["E5", "C5"], "8n", time)
-        synth.triggerAttackRelease(["G5", "E5"], "8n", time + 0.5)
+        synth.triggerAttackRelease(["E5", "G5"], "8n", time)
+        synth.triggerAttackRelease(["C5", "E5"], "8n", time + 0.5)
       }, "2n").start(0)
+      
       Tone.getTransport().start()
       activeLoopRef.current = loop
-      setTimeout(() => { if (activeLoopRef.current === loop) stopCurrentSound() }, durationSeconds * 1000)
-    } catch (e) { console.error("Audio playback failed", e) }
+      
+      setTimeout(() => { 
+        if (activeLoopRef.current === loop) stopCurrentSound() 
+      }, durationSeconds * 1000)
+    } catch (e) { 
+      console.error("Audio playback failed", e) 
+    }
   }
 
   return null

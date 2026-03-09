@@ -43,8 +43,8 @@ export default function DashboardPage() {
   const { data: patientMeds } = useCollection(medsQuery)
 
   const handleAddDemoMed = async () => {
-    if (!db || !targetPatientId) {
-      toast({ variant: "destructive", title: "Error", description: "Could not identify patient session." })
+    if (!db || !user) {
+      toast({ variant: "destructive", title: "Error", description: "Authentication required." })
       return
     }
     
@@ -52,10 +52,14 @@ export default function DashboardPage() {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     
+    // Determine the patient and staff association for this record
+    const patientId = targetPatientId || "demo-p-001"
+    const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || "demo-staff-001")
+
     try {
       await addDoc(collection(db, "medicineSchedules"), {
-        patientId: targetPatientId,
-        hospitalInchargeId: patientProfile?.hospitalInchargeId || "demo-staff",
+        patientId: patientId,
+        hospitalInchargeId: staffId,
         medicineName: "Demo Vitamin",
         dosage: "500mg",
         tabletCount: 2,
@@ -66,11 +70,12 @@ export default function DashboardPage() {
         lastModifiedDate: new Date().toISOString()
       })
       toast({ 
-        title: "Success", 
-        description: `Alert scheduled for ${hhmm}. The chime will play for 30 seconds.`,
+        title: "Test Medicine Added", 
+        description: `Alert scheduled for ${hhmm}. A chime will play for 30 seconds soon.`,
       })
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Demo Failed", description: e.message })
+      console.error("Demo failed:", e)
+      toast({ variant: "destructive", title: "Demo Failed", description: "Security rules or network issue prevented adding demo med." })
     } finally {
       setIsDemoLoading(false)
     }
@@ -90,20 +95,31 @@ export default function DashboardPage() {
     return (
       <AppLayout>
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-3xl font-headline font-bold text-primary">Staff: {hiProfile.name}</h1>
               <p className="text-muted-foreground">Managing {managedPatients?.length || 0} patients.</p>
             </div>
-            <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm">
-              <Link href="/patients/add"><Plus className="h-5 w-5 mr-2" /> Add Patient</Link>
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10">
+                 {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Test Alert
+              </Button>
+              <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm">
+                <Link href="/patients/add"><Plus className="h-5 w-5 mr-2" /> Add Patient</Link>
+              </Button>
+            </div>
           </div>
+          
+          <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
+            <Info className="h-5 w-5 shrink-0 text-secondary" />
+            <p>As staff, you can use <b>"Test Alert"</b> to schedule a medication for yourself to verify the notification system works in this browser.</p>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {managedPatients?.map((p) => (
-              <Card key={p.id} className="border-none shadow-sm hover:shadow-md transition-all group">
+              <Card key={p.id} className="border-none shadow-sm hover:shadow-md transition-all group overflow-hidden">
                 <CardHeader className="flex flex-row items-center gap-4 pb-4">
-                  <div className="h-14 w-14 rounded-2xl overflow-hidden bg-muted flex items-center justify-center">
+                  <div className="h-14 w-14 rounded-2xl overflow-hidden bg-muted flex items-center justify-center border shadow-sm">
                     {p.pictureUrl ? <img src={p.pictureUrl} alt={p.name} className="h-full w-full object-cover" /> : <UserCircle className="h-8 w-8 text-muted-foreground" />}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -129,47 +145,58 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="h-20 w-20 rounded-3xl overflow-hidden bg-white shadow-sm flex items-center justify-center p-1">
+            <div className="h-20 w-20 rounded-3xl overflow-hidden bg-white shadow-sm flex items-center justify-center p-1 border">
                 {patientProfile?.pictureUrl ? <img src={patientProfile.pictureUrl} alt={patientProfile.name} className="h-full w-full object-cover rounded-2xl" /> : <UserCircle className="h-12 w-12 text-primary" />}
             </div>
             <div>
               <h1 className="text-3xl font-headline font-bold text-primary">Welcome, {patientProfile?.name || "Patient"}</h1>
-              <p className="text-muted-foreground">Your Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
+              <p className="text-muted-foreground font-medium">Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
             </div>
           </div>
-          <Button onClick={handleAddDemoMed} disabled={isDemoLoading} className="bg-accent text-accent-foreground border border-secondary/20 hover:bg-secondary hover:text-white transition-all shadow-sm">
+          <Button onClick={handleAddDemoMed} disabled={isDemoLoading} className="bg-accent text-accent-foreground border border-secondary/20 hover:bg-secondary hover:text-white transition-all shadow-sm h-12 px-6">
             {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
             Demo: Notify Me Now
           </Button>
         </div>
-        <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
+        
+        <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify Me Now"</b> to schedule a test medicine for the current minute and hear the 30-second chime.</p>
+          <p>Click <b>"Demo: Notify Me Now"</b> to schedule a test medicine for the current minute. A 30-second chime will play when it triggers.</p>
         </div>
+
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
           <CardHeader className="bg-accent/50 border-b border-accent">
             <CardTitle className="flex items-center gap-2 text-primary">
               <Clock className="h-6 w-6 text-secondary" />
-              Medication Schedule
+              Your Daily Medication List
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {(!patientMeds || patientMeds.length === 0) ? (
-              <div className="p-20 text-center text-muted-foreground"><Pill className="h-16 w-16 mx-auto mb-4 opacity-10" /><p className="text-lg">No medications found.</p></div>
+              <div className="p-20 text-center text-muted-foreground">
+                <Pill className="h-16 w-16 mx-auto mb-4 opacity-10" />
+                <p className="text-lg">No medications found in your record.</p>
+                <p className="text-sm">Contact your hospital staff if you believe this is an error.</p>
+              </div>
             ) : (
               <div className="divide-y divide-muted/50">
                 {patientMeds.sort((a,b) => a.scheduledTimes[0].localeCompare(b.scheduledTimes[0])).map((med) => (
                   <div key={med.id} className="flex items-center p-6 hover:bg-accent/30 transition-all group">
-                    <div className="h-14 w-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-secondary mr-6 group-hover:scale-110 transition-transform"><Pill className="h-7 w-7" /></div>
+                    <div className="h-14 w-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-secondary mr-6 group-hover:scale-110 transition-transform border">
+                      <Pill className="h-7 w-7" />
+                    </div>
                     <div className="flex-1">
                       <h4 className="font-bold text-xl text-primary">{med.medicineName}</h4>
                       <p className="text-muted-foreground text-sm flex items-center gap-3">
-                        <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded-md font-medium">{med.dosage}</span>
+                        <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded-md font-bold">{med.dosage}</span>
                         <span>•</span>
-                        <span className="flex items-center gap-1 font-bold text-secondary"><Hash className="h-3 w-3" /> {med.tabletCount || 1} tablet(s)</span>
+                        <span className="flex items-center gap-1 font-bold text-primary"><Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)</span>
                       </p>
                     </div>
-                    <div className="text-right font-bold text-2xl text-primary flex items-center"><Clock className="h-5 w-5 mr-2 text-secondary" />{med.scheduledTimes[0]}</div>
+                    <div className="text-right font-bold text-2xl text-primary flex items-center">
+                      <Clock className="h-5 w-5 mr-2 text-secondary" />
+                      {med.scheduledTimes[0]}
+                    </div>
                   </div>
                 ))}
               </div>
