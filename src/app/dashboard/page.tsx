@@ -5,8 +5,8 @@ import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { collection, query, where, doc, addDoc } from "firebase/firestore"
-import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash, BellRing, Info } from "lucide-react"
+import { collection, query, where, doc, addDoc, getDocs, deleteDoc, writeBatch } from "firebase/firestore"
+import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash, BellRing, Info, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "@/hooks/use-toast"
@@ -57,7 +57,6 @@ export default function DashboardPage() {
     const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || "demo-staff-001")
 
     try {
-      // Add two separate medicine documents for the demo
       await Promise.all([
         addDoc(collection(db, "medicineSchedules"), {
           patientId: patientId,
@@ -97,6 +96,23 @@ export default function DashboardPage() {
     }
   }
 
+  const handleClearDemoMeds = async () => {
+    if (!db || !user) return
+    setIsDemoLoading(true)
+    try {
+      const q = query(collection(db, "medicineSchedules"), where("frequency", "==", "demo"))
+      const snapshot = await getDocs(q)
+      const batch = writeBatch(db)
+      snapshot.docs.forEach((doc) => batch.delete(doc.ref))
+      await batch.commit()
+      toast({ title: "Demo Cleared", description: "All test medications have been removed." })
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Clear Failed", description: e.message })
+    } finally {
+      setIsDemoLoading(false)
+    }
+  }
+
   if (isUserLoading || isHiLoading || isPatientsLoading || isPatientProfileLoading) {
     return (
       <AppLayout>
@@ -116,7 +132,10 @@ export default function DashboardPage() {
               <h1 className="text-3xl font-headline font-bold text-primary">Staff: {hiProfile.name}</h1>
               <p className="text-muted-foreground">Managing {managedPatients?.length || 0} patients.</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={handleClearDemoMeds} disabled={isDemoLoading} variant="ghost" className="text-destructive hover:bg-destructive/10 h-12">
+                 <Trash2 className="h-4 w-4 mr-2" /> Clear Demos
+              </Button>
               <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10 h-12">
                  {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Demo: Notify 2 Meds Now
               </Button>
@@ -169,10 +188,15 @@ export default function DashboardPage() {
               <p className="text-muted-foreground font-medium">Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
             </div>
           </div>
-          <Button onClick={handleAddDemoMed} disabled={isDemoLoading} className="bg-accent text-accent-foreground border border-secondary/20 hover:bg-secondary hover:text-white transition-all shadow-sm h-12 px-6">
-            {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
-            Demo: Notify 2 Meds Now
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleClearDemoMeds} disabled={isDemoLoading} variant="ghost" className="text-destructive hover:bg-destructive/10 h-12">
+               <Trash2 className="h-4 w-4 mr-2" /> Clear Demos
+            </Button>
+            <Button onClick={handleAddDemoMed} disabled={isDemoLoading} className="bg-accent text-accent-foreground border border-secondary/20 hover:bg-secondary hover:text-white transition-all shadow-sm h-12 px-6">
+              {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />}
+              Demo: Notify 2 Meds Now
+            </Button>
+          </div>
         </div>
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">

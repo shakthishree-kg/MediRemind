@@ -108,13 +108,16 @@ export function NotificationManager() {
                 <VolumeX className="h-4 w-4 mr-1" /> Stop Sound
               </ToastAction>
             ),
-            duration: 3600000, // 1 hour duration to ensure it stays until user clicks Stop
+            duration: 3600000, // 1 hour duration ensures it stays until user clicks Stop
           })
         }
       }
     }, 1000)
 
-    return () => clearInterval(checkInterval)
+    return () => {
+      clearInterval(checkInterval)
+      stopCurrentSound()
+    }
   }, [meds, toast])
 
   const playNotificationSound = async () => {
