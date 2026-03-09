@@ -49,8 +49,14 @@ export default function DashboardPage() {
       return
     }
     
-    // Ensure Tone is started on this user gesture
-    await Tone.start()
+    // Explicitly start Tone context on user interaction to ensure sound works
+    try {
+      if (Tone.getContext().state !== "running") {
+        await Tone.start()
+      }
+    } catch (e) {
+      console.error("Tone start failed", e)
+    }
     
     setIsDemoLoading(true)
     const now = new Date()
@@ -60,24 +66,24 @@ export default function DashboardPage() {
     const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || user.uid)
 
     try {
-      // Add 2 distinct medicines for the CURRENT minute
-      await addDoc(collection(db, "medicineSchedules"), {
+      // Add 2 medicines for the CURRENT minute
+      const medA = {
         patientId: patientId,
         hospitalInchargeId: staffId,
-        medicineName: "Test Medication A (Daily)",
-        dosage: "250mg",
+        medicineName: "Demo Medication A (Tablet)",
+        dosage: "500mg",
         tabletCount: 1,
         scheduledTimes: [hhmm],
         frequency: "demo",
         startDate: new Date().toISOString().split('T')[0],
         isActive: true,
         lastModifiedDate: new Date().toISOString()
-      })
+      }
       
-      await addDoc(collection(db, "medicineSchedules"), {
+      const medB = {
         patientId: patientId,
         hospitalInchargeId: staffId,
-        medicineName: "Test Medication B (Urgent)",
+        medicineName: "Demo Medication B (Capsule)",
         dosage: "100mg",
         tabletCount: 2,
         scheduledTimes: [hhmm],
@@ -85,9 +91,11 @@ export default function DashboardPage() {
         startDate: new Date().toISOString().split('T')[0],
         isActive: true,
         lastModifiedDate: new Date().toISOString()
-      })
+      }
 
-      // No alert toast here to avoid dismissing the actual medicine alert which happens next
+      await addDoc(collection(db, "medicineSchedules"), medA)
+      await addDoc(collection(db, "medicineSchedules"), medB)
+
     } catch (e: any) {
       toast({ variant: "destructive", title: "Demo Failed", description: "Could not add demo medicines." })
     } finally {
@@ -135,7 +143,7 @@ export default function DashboardPage() {
               <Button onClick={handleClearDemoMeds} disabled={isDemoLoading} variant="ghost" className="text-destructive hover:bg-destructive/10 h-12">
                  <Trash2 className="h-4 w-4 mr-2" /> Clear Demos
               </Button>
-              <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10 h-12">
+              <Button onClick={handleAddDemoMed} disabled={isDemoLoading} variant="outline" className="border-secondary text-secondary hover:bg-secondary/10 h-12 px-6">
                  {isDemoLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <BellRing className="h-4 w-4 mr-2" />} Demo: Notify 2 Meds Now
               </Button>
               <Button asChild className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-sm h-12">
@@ -146,7 +154,7 @@ export default function DashboardPage() {
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The alert will play until you stop it.</p>
+            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The alert chime will play and the medication list will display until you click "Stop Sound".</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -200,7 +208,7 @@ export default function DashboardPage() {
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to schedule test medicines for the current minute. The alert will stay on screen until you click "Stop Sound".</p>
+          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly test the medicine alerts for the current minute. The notification and chime will stay active until you click "Stop Sound".</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
