@@ -4,13 +4,13 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth, useFirestore, useUser } from "@/firebase"
-import { signInWithEmailAndPassword, signInAnonymously, createUserWithEmailAndPassword } from "firebase/auth"
+import { signInWithEmailAndPassword, signInAnonymously, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { doc, getDoc, setDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle } from "lucide-react"
+import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
 // Moved outside the component to prevent re-definition on every render
@@ -50,7 +50,7 @@ const PasswordInput = ({
     </div>
     {showHint && (
       <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 px-1">
-        <AlertCircle className="h-3 w-3" /> Minimum 6 characters required.
+        <AlertCircle className="h-3 w-3" /> Minimum 6 characters (Letters, Numbers & @$!%*?& allowed).
       </p>
     )}
   </div>
@@ -63,16 +63,18 @@ export default function LoginPage() {
   const [patientId, setPatientId] = useState("")
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [staffTab, setStaffTab] = useState("login")
   const router = useRouter()
   const auth = useAuth()
   const db = useFirestore()
   const { user, isUserLoading } = useUser()
 
   useEffect(() => {
-    if (!isUserLoading && user) {
+    // Only auto-redirect if NOT in the middle of a registration flow
+    if (!isUserLoading && user && staffTab !== "register") {
       router.push("/dashboard")
     }
-  }, [user, isUserLoading, router])
+  }, [user, isUserLoading, router, staffTab])
 
   const handleHILogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -105,14 +107,32 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
+      // Create the user
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+      
+      // Save profile details
       await setDoc(doc(db, "hospitalIncharges", userCredential.user.uid), {
         id: userCredential.user.uid,
         name: name,
+        email: email,
         dateCreated: new Date().toISOString()
       })
-      toast({ title: "Account Created", description: "Welcome to MediRemind Staff Portal." })
-      router.push("/dashboard")
+
+      // IMPORTANT: Sign out immediately so they don't auto-enter
+      await signOut(auth)
+      
+      toast({ 
+        title: "Account Created Successfully!", 
+        description: "You can now log in with your credentials.",
+        action: <CheckCircle2 className="h-5 w-5 text-secondary" />
+      })
+      
+      // Reset form and switch to login tab
+      setName("")
+      setEmail("")
+      setPassword("")
+      setStaffTab("login")
+      
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -201,7 +221,7 @@ export default function LoginPage() {
             </TabsContent>
 
             <TabsContent value="staff">
-              <Tabs defaultValue="login" className="w-full">
+              <Tabs value={staffTab} onValueChange={setStaffTab} className="w-full">
                 <TabsList className="flex justify-center gap-4 mb-4 bg-transparent">
                   <TabsTrigger value="login" className="px-8 border-b-2 border-transparent data-[state=active]:border-secondary data-[state=active]:bg-transparent rounded-none">Login</TabsTrigger>
                   <TabsTrigger value="register" className="px-8 border-b-2 border-transparent data-[state=active]:border-secondary data-[state=active]:bg-transparent rounded-none">Register</TabsTrigger>
