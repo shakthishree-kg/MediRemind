@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "1",
+      "description": "Healthcare patient smiling",
+      "imageUrl": "https://picsum.photos/seed/patient/200/200",
+      "imageHint": "patient portrait"
+    },
+    {
+      "id": "2",
+      "description": "Hospital staff member",
+      "imageUrl": "https://picsum.photos/seed/doctor/200/200",
+      "imageHint": "doctor hospital"
+    }
+  ]
 }

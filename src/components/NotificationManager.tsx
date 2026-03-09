@@ -1,25 +1,62 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import * as Tone from "tone"
-import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase"
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { toast } from "@/hooks/use-toast"
-import { Pill, Hash } from "lucide-react"
-import { collection, query, where } from "firebase/firestore"
+import { Pill, Hash, BellRing } from "lucide-react"
+import { collection, query, where, doc } from "firebase/firestore"
 
 export function NotificationManager() {
-  const { user } = useUser()
+  const { user, isUserLoading } = useUser()
   const db = useFirestore()
   const lastNotifiedMinute = useRef<string | null>(null)
+  const [audioStarted, setAudioStarted] = useState(false)
 
-  // Determine the correct patient ID to listen for
+  // Start Tone.js on first user interaction
+  useEffect(() => {
+    const handleGesture = async () => {
+      if (!audioStarted) {
+        await Tone.start()
+        setAudioStarted(true)
+        window.removeEventListener("click", handleGesture)
+      }
+    }
+    window.addEventListener("click", handleGesture)
+    return () => window.removeEventListener("click", handleGesture)
+  }, [audioStarted])
+
+  // Determine the correct patient ID to listen for (if patient)
   const patientSessionId = typeof window !== "undefined" ? localStorage.getItem("mediremind_patient_id") : null
-  const targetId = patientSessionId || user?.uid
+  
+  // Check if current user is an HI
+  const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
+  const { data: hiProfile } = useDoc(hiRef)
 
   const medsQuery = useMemoFirebase(() => {
-    if (!targetId || !db) return null
-    return query(collection(db, "medicineSchedules"), where("patientId", "==", targetId), where("isActive", "==", true))
-  }, [targetId, db])
+    if (!db || !user || isUserLoading) return null
+    
+    // If staff, monitor all patients they manage
+    if (hiProfile) {
+      return query(
+        collection(db, "medicineSchedules"), 
+        where("hospitalInchargeId", "==", user.uid), 
+        where("isActive", "==", true)
+      )
+    }
+    
+    // If patient, monitor their own schedule
+    const targetId = patientSessionId || user.uid
+    if (targetId) {
+      return query(
+        collection(db, "medicineSchedules"), 
+        where("patientId", "==", targetId), 
+        where("isActive", "==", true)
+      )
+    }
+    
+    return null
+  }, [user, isUserLoading, hiProfile, patientSessionId, db])
 
   const { data: meds } = useCollection(medsQuery)
 
@@ -27,11 +64,9 @@ export function NotificationManager() {
     if (!meds || meds.length === 0) return
 
     const checkInterval = setInterval(() => {
-      // Get current system time in HH:mm format
       const now = new Date()
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
-      // Only trigger once per minute to avoid multiple alerts
       if (lastNotifiedMinute.current !== currentHHMM) {
         const medsToTake = meds.filter((m) => m.scheduledTimes.includes(currentHHMM))
 
@@ -39,12 +74,13 @@ export function NotificationManager() {
           lastNotifiedMinute.current = currentHHMM
           playNotificationSound()
           
-          // Show consolidated medication list in a single notification
           toast({
-            title: "Time for Medication!",
+            title: hiProfile ? "Staff Alert: Patient Meds Due" : "Time for Your Medication!",
             description: (
               <div className="space-y-3 mt-3">
-                <p className="text-sm font-medium border-b pb-1">Scheduled at {currentHHMM}:</p>
+                <div className="flex items-center gap-2 text-sm font-medium border-b pb-2 text-primary">
+                  <BellRing className="h-4 w-4" /> Scheduled for {currentHHMM}
+                </div>
                 {medsToTake.map((m, idx) => (
                   <div key={idx} className="flex flex-col border-l-4 border-secondary pl-3 py-1 bg-secondary/5 rounded-r-md">
                     <span className="font-bold text-primary flex items-center gap-2">
@@ -62,31 +98,24 @@ export function NotificationManager() {
                 ))}
               </div>
             ),
-            duration: 10000, // Show for 10 seconds
+            duration: 15000,
           })
         }
       }
     }, 1000)
 
     return () => clearInterval(checkInterval)
-  }, [meds])
+  }, [meds, hiProfile])
 
   const playNotificationSound = async () => {
     try {
-      // Audio context setup for pleasant chime
-      if (Tone.getContext().state !== "running") {
-        await Tone.start()
-      }
-      
       const synth = new Tone.PolySynth().toDestination()
       const now = Tone.now()
-      
       // Pleasant "Ding-Dong" chime pattern
       synth.triggerAttackRelease(["E5", "C5"], "8n", now)
       synth.triggerAttackRelease(["G5", "E5"], "8n", now + 0.3)
-      
     } catch (e) {
-      // Fail silently if browser blocks sound auto-play
+      // Fail silently (browser blocks autoplay)
     }
   }
 

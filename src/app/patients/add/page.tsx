@@ -30,7 +30,6 @@ export default function AddPatientPage() {
     
     setLoading(true)
     try {
-      // Critical check for duplicates before creation
       const patientRef = doc(db, "patients", formData.id.trim())
       const existingDoc = await getDoc(patientRef)
       
@@ -44,7 +43,6 @@ export default function AddPatientPage() {
         return
       }
 
-      // Create Patient Record with Hospital Incharge details
       await setDoc(patientRef, {
         id: formData.id.trim(),
         name: formData.name.trim(),
@@ -117,7 +115,7 @@ export default function AddPatientPage() {
 
               <div className="p-4 bg-accent rounded-xl flex gap-3 text-sm text-secondary-foreground border border-secondary/20">
                 <ShieldAlert className="h-5 w-5 shrink-0 text-secondary" />
-                <p>Ensure the ID is unique. The patient will use this ID to securely access their medication schedule.</p>
+                <p>Ensure the ID is unique. The patient will use this ID and their full name to securely access their schedule.</p>
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
