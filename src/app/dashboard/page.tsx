@@ -5,7 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { collection, query, where, doc, addDoc, getDocs, deleteDoc, writeBatch } from "firebase/firestore"
-import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash, BellRing, Info, Trash2 } from "lucide-react"
+import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash, BellRing, Info, Trash2, Volume2 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "@/hooks/use-toast"
@@ -43,13 +43,24 @@ export default function DashboardPage() {
   }, [targetPatientId, hiProfile, db])
   const { data: patientMeds } = useCollection(medsQuery)
 
+  const handleTestAudio = async () => {
+    try {
+      await Tone.start()
+      const synth = new Tone.Synth().toDestination()
+      synth.triggerAttackRelease("C4", "8n")
+      toast({ title: "Audio Unlocked", description: "You should hear a brief beep. Notifications will now sound." })
+    } catch (e) {
+      toast({ variant: "destructive", title: "Audio Error", description: "Browser blocked the audio." })
+    }
+  }
+
   const handleAddDemoMed = async () => {
     if (!db || !user) {
       toast({ variant: "destructive", title: "Error", description: "Authentication required." })
       return
     }
     
-    // Explicitly start Tone context on user interaction to ensure sound works
+    // Explicitly start Tone context on user interaction
     try {
       if (Tone.getContext().state !== "running") {
         await Tone.start()
@@ -140,6 +151,9 @@ export default function DashboardPage() {
               <p className="text-muted-foreground">Managing {managedPatients?.length || 0} registered patients.</p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Button onClick={handleTestAudio} variant="outline" className="h-12">
+                 <Volume2 className="h-4 w-4 mr-2" /> Test Audio
+              </Button>
               <Button onClick={handleClearDemoMeds} disabled={isDemoLoading} variant="ghost" className="text-destructive hover:bg-destructive/10 h-12">
                  <Trash2 className="h-4 w-4 mr-2" /> Clear Demos
               </Button>
@@ -154,7 +168,7 @@ export default function DashboardPage() {
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The alert chime will play and the medication list will display until you click "Stop Sound".</p>
+            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The alert chime will play and the medication list will display until you click "Stop Sound". Use "Test Audio" if you don't hear anything.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -196,6 +210,9 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="flex gap-2">
+            <Button onClick={handleTestAudio} variant="outline" className="h-12">
+               <Volume2 className="h-4 w-4 mr-2" /> Test Audio
+            </Button>
             <Button onClick={handleClearDemoMeds} disabled={isDemoLoading} variant="ghost" className="text-destructive hover:bg-destructive/10 h-12">
                <Trash2 className="h-4 w-4 mr-2" /> Clear Demos
             </Button>

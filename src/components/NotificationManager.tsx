@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from "react"
 import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { useToast } from "@/hooks/use-toast"
-import { Pill, Hash, BellRing, VolumeX } from "lucide-react"
+import { Pill, Hash, BellRing, VolumeX, AlertCircle } from "lucide-react"
 import { collection, query, where, doc } from "firebase/firestore"
 import { ToastAction } from "@/components/ui/toast"
 
@@ -13,32 +13,35 @@ export function NotificationManager() {
   const db = useFirestore()
   const { toast, dismiss } = useToast()
   
-  // Track specific medication IDs already notified in the current minute
+  // Track specific medication IDs and the minute to prevent duplicate alerts
+  const notifiedMinuteRef = useRef<string | null>(null)
   const notifiedIdsRef = useRef<Set<string>>(new Set())
-  const lastCheckedMinute = useRef<string | null>(null)
   
   const [audioStarted, setAudioStarted] = useState(false)
-  const [isAlarmActive, setIsAlarmActive] = useState(false)
   const activeLoopRef = useRef<Tone.Loop | null>(null)
   const activeSynthRef = useRef<Tone.PolySynth | null>(null)
   const currentToastId = useRef<string | null>(null)
 
-  // Audio Context handling for global gestures
+  // Global gesture listener to unlock the Web Audio context
   useEffect(() => {
-    const handleGesture = async () => {
-      if (!audioStarted) {
+    const unlockAudio = async () => {
+      if (Tone.getContext().state !== "running") {
         try {
           await Tone.start()
           setAudioStarted(true)
         } catch (e) {
-          console.error("Audio Start Error", e)
+          console.error("Failed to start Tone.js:", e)
         }
-        window.removeEventListener("mousedown", handleGesture)
+        // Keep listening but mark as started
       }
+    };
+    window.addEventListener("mousedown", unlockAudio)
+    window.addEventListener("keydown", unlockAudio)
+    return () => {
+      window.removeEventListener("mousedown", unlockAudio)
+      window.removeEventListener("keydown", unlockAudio)
     }
-    window.addEventListener("mousedown", handleGesture)
-    return () => window.removeEventListener("mousedown", handleGesture)
-  }, [audioStarted])
+  }, [])
 
   const patientSessionId = typeof window !== "undefined" ? localStorage.getItem("mediremind_patient_id") : null
   const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
@@ -69,7 +72,6 @@ export function NotificationManager() {
       activeSynthRef.current = null
     }
     Tone.getTransport().stop()
-    setIsAlarmActive(false)
     if (currentToastId.current) {
       dismiss(currentToastId.current)
       currentToastId.current = null
@@ -80,7 +82,6 @@ export function NotificationManager() {
     // Ensure Tone is started
     if (Tone.getContext().state !== "running") {
       await Tone.start()
-      setAudioStarted(true)
     }
     
     // Stop any existing sound
@@ -103,85 +104,90 @@ export function NotificationManager() {
       
       Tone.getTransport().start()
       activeLoopRef.current = loop
-      setIsAlarmActive(true)
     } catch (e) { 
-      console.error("Audio Loop Error", e) 
+      console.error("Audio Playback Error:", e) 
     }
   }, [])
 
   useEffect(() => {
-    if (!meds || meds.length === 0) return
+    if (!meds) return
 
     const checkInterval = setInterval(() => {
       const now = new Date()
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
-      // Clear notified list if the minute has changed
-      if (lastCheckedMinute.current !== currentHHMM) {
+      // Reset the notified set if the minute has changed
+      if (notifiedMinuteRef.current !== currentHHMM) {
         notifiedIdsRef.current.clear()
-        lastCheckedMinute.current = currentHHMM
+        notifiedMinuteRef.current = currentHHMM
       }
 
-      // Find meds scheduled for NOW that haven't been notified yet
-      const medsToNotify = meds.filter((m) => {
+      // Find medications due at this exact minute
+      const dueMeds = meds.filter((m) => {
         if (!m.scheduledTimes || !Array.isArray(m.scheduledTimes)) return false
-        const isScheduledNow = m.scheduledTimes.includes(currentHHMM)
-        const notYetNotified = !notifiedIdsRef.current.has(m.id)
-        return isScheduledNow && notYetNotified
+        return m.scheduledTimes.includes(currentHHMM)
       })
 
-      if (medsToNotify.length > 0) {
-        // Mark these as notified immediately
-        medsToNotify.forEach(m => notifiedIdsRef.current.add(m.id))
+      if (dueMeds.length > 0) {
+        // Check if any of these are "new" notifications (not yet notified in this minute)
+        const newMedsToNotify = dueMeds.filter(m => !notifiedIdsRef.current.has(m.id))
         
-        // Use all meds due for this minute for the display (including already notified ones)
-        const allMedsThisMinute = meds.filter(m => m.scheduledTimes?.includes(currentHHMM))
-        
-        playNotificationSound()
-        
-        // Dismiss existing toast to refresh the list if needed
-        if (currentToastId.current) {
-          dismiss(currentToastId.current)
-        }
+        if (newMedsToNotify.length > 0) {
+          // Mark as notified
+          newMedsToNotify.forEach(m => notifiedIdsRef.current.add(m.id))
+          
+          // Trigger the alert (sound + toast)
+          playNotificationSound()
+          
+          // Dismiss any stale medication toast
+          if (currentToastId.current) {
+            dismiss(currentToastId.current)
+          }
 
-        const { id } = toast({
-          title: "Medicine Alert!",
-          description: (
-            <div className="space-y-4 mt-2 w-full max-w-[340px] animate-in fade-in zoom-in duration-300">
-              <div className="flex items-center gap-2 text-xs font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-full w-fit border border-primary/20 shadow-sm">
-                <BellRing className="h-4 w-4 text-secondary animate-pulse" /> Scheduled Time: {currentHHMM}
-              </div>
-              
-              <div className="grid gap-2.5 max-h-[300px] overflow-y-auto pr-1">
-                {allMedsThisMinute.map((m) => (
-                  <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-4 py-2.5 bg-white dark:bg-card rounded-r-lg shadow-sm border border-muted">
-                    <div className="font-bold text-base text-primary flex items-center gap-2">
-                      <Pill className="h-4 w-4 text-secondary" /> 
-                      <span className="truncate">{m.medicineName || "Medicine"}</span>
+          const { id } = toast({
+            title: "MEDICATION ALERT",
+            description: (
+              <div className="space-y-4 mt-2 w-full min-w-[300px] animate-in fade-in duration-500">
+                <div className="flex items-center gap-2 text-primary font-bold bg-primary/10 px-3 py-2 rounded-xl border border-primary/20 shadow-sm">
+                  <BellRing className="h-4 w-4 text-secondary animate-pulse" /> 
+                  Scheduled Time: {currentHHMM}
+                </div>
+                
+                <div className="grid gap-3 max-h-[350px] overflow-y-auto pr-1">
+                  {dueMeds.map((m) => (
+                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-4 py-3 bg-white dark:bg-card rounded-r-xl shadow-sm border border-muted/50 group hover:border-secondary transition-colors">
+                      <div className="font-bold text-base text-primary flex items-center gap-2">
+                        <Pill className="h-4 w-4 text-secondary group-hover:scale-110 transition-transform" /> 
+                        <span className="truncate">{m.medicineName}</span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground font-bold uppercase">
+                         <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded-md border border-secondary/10">{m.dosage}</span>
+                         <span className="text-muted-foreground/30">•</span>
+                         <span className="flex items-center gap-1 text-primary"><Hash className="h-3 w-3" /> {m.tabletCount} unit(s)</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground font-bold uppercase">
-                       <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded">{m.dosage || "N/A"}</span>
-                       <span className="text-muted-foreground/30">•</span>
-                       <span className="flex items-center gap-1 text-primary"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                
+                <div className="text-[10px] text-muted-foreground italic border-t pt-3 font-semibold flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-secondary animate-ping" />
+                  Sound playing until manually stopped
+                </div>
               </div>
-              
-              <div className="text-[11px] text-muted-foreground italic border-t pt-3 font-semibold flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping" />
-                Chime playing until you click Stop Sound
-              </div>
-            </div>
-          ),
-          action: (
-            <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-primary text-white hover:bg-primary/90 font-bold border-none shadow-md h-12 px-6">
-              <VolumeX className="h-5 w-5 mr-2" /> Stop Sound
-            </ToastAction>
-          ),
-          duration: 3600000, // Persistent for 1 hour
-        })
-        currentToastId.current = id
+            ),
+            action: (
+              <ToastAction 
+                altText="Stop Sound" 
+                onClick={stopCurrentSound} 
+                className="bg-primary text-white hover:bg-primary/90 font-bold border-none shadow-md h-12 px-6"
+              >
+                <VolumeX className="h-5 w-5 mr-2" /> Stop Sound
+              </ToastAction>
+            ),
+            duration: 3600000, // Stay on screen for 1 hour unless stopped
+          })
+          currentToastId.current = id
+        }
       }
     }, 1000)
 
