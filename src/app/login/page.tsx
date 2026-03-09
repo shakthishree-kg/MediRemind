@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -176,19 +175,27 @@ export default function LoginPage() {
     
     setLoading(true)
     try {
-      const patientDoc = await getDoc(doc(db, "patients", patientIdInput))
+      // 1. Sign in anonymously FIRST to satisfy security rules for document lookup
+      await signInAnonymously(auth)
+      
+      // 2. Lookup the patient document by the provided Access ID
+      const patientDoc = await getDoc(doc(db, "patients", patientIdInput.trim()))
+      
       if (patientDoc.exists()) {
         const patientData = patientDoc.data()
-        // Case-insensitive name verification
+        // 3. Case-insensitive name verification
         if (patientData.name.toLowerCase().trim() === patientNameInput.toLowerCase().trim()) {
-          await signInAnonymously(auth)
-          localStorage.setItem("mediremind_patient_id", patientIdInput)
+          localStorage.setItem("mediremind_patient_id", patientIdInput.trim())
           router.push("/dashboard")
         } else {
-          throw new Error("Patient name does not match the provided ID.")
+          // Verification failed, sign out and throw
+          await signOut(auth)
+          throw new Error("Patient name does not match the provided Access ID.")
         }
       } else {
-        throw new Error("Patient ID not found. Please contact your Hospital Incharge.")
+        // Verification failed, sign out and throw
+        await signOut(auth)
+        throw new Error("Access ID not found. Please contact your hospital staff.")
       }
     } catch (error: any) {
       toast({
@@ -258,11 +265,11 @@ export default function LoginPage() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground font-medium bg-accent/50 p-2 rounded-md mt-2">
-                    Enter the unique ID and your registered name to access your schedule.
+                    Enter your registered name and the unique ID provided by your hospital.
                   </p>
                 </div>
                 <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary shadow-sm">
-                  {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "View My Schedule"}
+                  {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Access My Schedule"}
                 </Button>
               </form>
             </TabsContent>

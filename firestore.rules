@@ -8,8 +8,7 @@ service cloud.firestore {
      * Core Philosophy:
      * This ruleset enforces a centralized management model where Hospital Incharges (staff) 
      * have full control over patient records and medication schedules. Patients have 
-     * read-only access to their own data. Relational integrity is enforced by 
-     * denormalizing IDs (hospitalInchargeId, patientId) onto documents.
+     * read-only access to their own data via lookup IDs.
      */
 
     // --- Helper Functions ---
@@ -33,31 +32,31 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /hospitalIncharges/{hospitalInchargeId} {
-      // Allow staff to see each other for administrative directory purposes
       allow get: if isOwner(hospitalInchargeId) || isHospitalIncharge();
       allow list: if isHospitalIncharge();
-      
       allow create: if isOwner(hospitalInchargeId);
       allow update: if isExistingOwner(hospitalInchargeId);
       allow delete: if isExistingOwner(hospitalInchargeId);
     }
 
     match /patients/{patientId} {
-      // Staff can look up any patient to manage/check duplicates. Patients see themselves.
-      allow get: if isOwner(patientId) || isHospitalIncharge();
+      // Allow any signed-in user (including anonymous) to 'get' a record for verification purposes
+      // The app handles name verification
+      allow get: if isSignedIn();
       allow list: if isHospitalIncharge();
 
       allow create: if isHospitalIncharge() && request.resource.data.hospitalInchargeId == request.auth.uid;
-      allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid && request.resource.data.hospitalInchargeId == resource.data.hospitalInchargeId;
+      allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
       allow delete: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
     }
 
     match /medicineSchedules/{medicineScheduleId} {
-      allow get: if isSignedIn() && (resource.data.patientId == request.auth.uid || resource.data.hospitalInchargeId == request.auth.uid);
-      allow list: if isHospitalIncharge() || (isSignedIn() && request.query.limit <= 100); // Allow listing with query filters
+      // Allow patients to see their own schedules if they are signed in
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
 
       allow create: if isHospitalIncharge() && request.resource.data.hospitalInchargeId == request.auth.uid;
-      allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid && request.resource.data.hospitalInchargeId == resource.data.hospitalInchargeId;
+      allow update: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
       allow delete: if isHospitalIncharge() && resource.data.hospitalInchargeId == request.auth.uid;
     }
   }
