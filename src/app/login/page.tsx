@@ -9,7 +9,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
@@ -75,6 +75,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     // Only auto-redirect if NOT in the middle of a registration flow and user is logged in
+    // This prevents the 'automatic entry' after registration
     if (!isUserLoading && user && staffTab !== "register" && !isRedirecting) {
       setIsRedirecting(true)
       router.push("/dashboard")
@@ -86,7 +87,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, email, password)
-      router.push("/dashboard")
+      // Redirection handled by useEffect
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -112,7 +113,7 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      // Create the user (this automatically logs them in)
+      // Create the user
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
       
       // Save profile details
@@ -123,7 +124,7 @@ export default function LoginPage() {
         dateCreated: new Date().toISOString()
       })
 
-      // Sign out immediately as requested - user must log in manually to avoid confusion
+      // Sign out immediately as requested - user must log in manually to avoid 'automatic entry'
       await signOut(auth)
       
       toast({ 
@@ -132,7 +133,7 @@ export default function LoginPage() {
         action: <CheckCircle2 className="h-5 w-5 text-secondary" />
       })
       
-      // Reset registration form
+      // Reset registration form and switch to login tab
       setName("")
       setEmail("")
       setPassword("")
@@ -216,6 +217,7 @@ export default function LoginPage() {
                       value={patientId}
                       onChange={(e) => setPatientId(e.target.value)}
                       required
+                      autoComplete="off"
                       className="pl-10 h-12 bg-muted/30 border-none"
                     />
                   </div>
@@ -248,6 +250,7 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
+                          autoComplete="email"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -280,7 +283,7 @@ export default function LoginPage() {
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           required
-                          autoComplete="new-name"
+                          autoComplete="off"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
@@ -295,7 +298,7 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
-                          autoComplete="new-email"
+                          autoComplete="off"
                           className="pl-10 h-12 bg-muted/30 border-none"
                         />
                       </div>
