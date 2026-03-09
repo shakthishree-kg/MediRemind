@@ -1,4 +1,3 @@
-
 "use client"
 
 // Inspired by react-hot-toast library
@@ -9,8 +8,8 @@ import type {
   ToastProps,
 } from "@/components/ui/toast"
 
-const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 9999999 // Increased to ensure it stays in state
+const TOAST_LIMIT = 5
+const TOAST_REMOVE_DELAY = 1000000 
 
 type ToasterToast = ToastProps & {
   id: string

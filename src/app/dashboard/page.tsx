@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -10,6 +9,7 @@ import { Pill, Clock, Users, Plus, ArrowRight, Loader2, UserCircle, Hash, BellRi
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "@/hooks/use-toast"
+import * as Tone from "tone"
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser()
@@ -49,6 +49,9 @@ export default function DashboardPage() {
       return
     }
     
+    // Ensure Tone is started on this user gesture
+    await Tone.start()
+    
     setIsDemoLoading(true)
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
@@ -57,38 +60,34 @@ export default function DashboardPage() {
     const staffId = hiProfile ? user.uid : (patientProfile?.hospitalInchargeId || user.uid)
 
     try {
-      // Schedule 2 medicines for the EXACT CURRENT MINUTE
-      await Promise.all([
-        addDoc(collection(db, "medicineSchedules"), {
-          patientId: patientId,
-          hospitalInchargeId: staffId,
-          medicineName: "Test Medication A (Daily)",
-          dosage: "250mg",
-          tabletCount: 1,
-          scheduledTimes: [hhmm],
-          frequency: "demo",
-          startDate: new Date().toISOString().split('T')[0],
-          isActive: true,
-          lastModifiedDate: new Date().toISOString()
-        }),
-        addDoc(collection(db, "medicineSchedules"), {
-          patientId: patientId,
-          hospitalInchargeId: staffId,
-          medicineName: "Test Medication B (Urgent)",
-          dosage: "100mg",
-          tabletCount: 2,
-          scheduledTimes: [hhmm],
-          frequency: "demo",
-          startDate: new Date().toISOString().split('T')[0],
-          isActive: true,
-          lastModifiedDate: new Date().toISOString()
-        })
-      ]);
-
-      toast({ 
-        title: "Demo Started", 
-        description: `2 medicines scheduled for ${hhmm}. Alert chime will play until you stop it.`,
+      // Add 2 distinct medicines for the CURRENT minute
+      await addDoc(collection(db, "medicineSchedules"), {
+        patientId: patientId,
+        hospitalInchargeId: staffId,
+        medicineName: "Test Medication A (Daily)",
+        dosage: "250mg",
+        tabletCount: 1,
+        scheduledTimes: [hhmm],
+        frequency: "demo",
+        startDate: new Date().toISOString().split('T')[0],
+        isActive: true,
+        lastModifiedDate: new Date().toISOString()
       })
+      
+      await addDoc(collection(db, "medicineSchedules"), {
+        patientId: patientId,
+        hospitalInchargeId: staffId,
+        medicineName: "Test Medication B (Urgent)",
+        dosage: "100mg",
+        tabletCount: 2,
+        scheduledTimes: [hhmm],
+        frequency: "demo",
+        startDate: new Date().toISOString().split('T')[0],
+        isActive: true,
+        lastModifiedDate: new Date().toISOString()
+      })
+
+      // No alert toast here to avoid dismissing the actual medicine alert which happens next
     } catch (e: any) {
       toast({ variant: "destructive", title: "Demo Failed", description: "Could not add demo medicines." })
     } finally {
@@ -105,7 +104,7 @@ export default function DashboardPage() {
       const batch = writeBatch(db)
       snapshot.docs.forEach((doc) => batch.delete(doc.ref))
       await batch.commit()
-      toast({ title: "Demo Cleared", description: "All test medications have been removed." })
+      toast({ title: "Demo Cleared", description: "All test medications removed." })
     } catch (e: any) {
       toast({ variant: "destructive", title: "Clear Failed", description: e.message })
     } finally {
@@ -147,7 +146,7 @@ export default function DashboardPage() {
           
           <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80">
             <Info className="h-5 w-5 shrink-0 text-secondary" />
-            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The chime will play indefinitely and list both medicines in the alert toast.</p>
+            <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule two test medications for the current minute. The alert will play until you stop it.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -201,14 +200,14 @@ export default function DashboardPage() {
         
         <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 text-sm text-primary/80 shadow-sm">
           <Info className="h-5 w-5 shrink-0 text-secondary" />
-          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to instantly schedule test medicines for the current minute. The alert will stay on screen and the chime will play until you click "Stop Sound".</p>
+          <p>Click <b>"Demo: Notify 2 Meds Now"</b> to schedule test medicines for the current minute. The alert will stay on screen until you click "Stop Sound".</p>
         </div>
 
         <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
           <CardHeader className="bg-accent/50 border-b border-accent">
             <CardTitle className="flex items-center gap-2 text-primary">
               <Clock className="h-6 w-6 text-secondary" />
-              Your Daily Medication List
+              Your Medication Schedule
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -216,7 +215,6 @@ export default function DashboardPage() {
               <div className="p-20 text-center text-muted-foreground">
                 <Pill className="h-16 w-16 mx-auto mb-4 opacity-10" />
                 <p className="text-lg">No medications found in your record.</p>
-                <p className="text-sm">Contact your hospital staff if you believe this is an error.</p>
               </div>
             ) : (
               <div className="divide-y divide-muted/50">
@@ -235,7 +233,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="text-right font-bold text-2xl text-primary flex items-center">
                       <Clock className="h-5 w-5 mr-2 text-secondary" />
-                      {med.scheduledTimes?.[0] || "No time set"}
+                      {med.scheduledTimes?.[0]}
                     </div>
                   </div>
                 ))}

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState, useCallback } from "react"
@@ -20,17 +19,22 @@ export function NotificationManager() {
   const activeSynthRef = useRef<Tone.PolySynth | null>(null)
   const currentToastId = useRef<string | null>(null)
 
-  // Handle user interaction to enable audio context
+  // Audio Context handling
   useEffect(() => {
     const handleGesture = async () => {
       if (!audioStarted) {
-        await Tone.start()
-        setAudioStarted(true)
-        window.removeEventListener("click", handleGesture)
+        try {
+          await Tone.start()
+          setAudioStarted(true)
+          console.log("Audio Context Started")
+        } catch (e) {
+          console.error("Audio Start Error", e)
+        }
+        window.removeEventListener("mousedown", handleGesture)
       }
     }
-    window.addEventListener("click", handleGesture)
-    return () => window.removeEventListener("click", handleGesture)
+    window.addEventListener("mousedown", handleGesture)
+    return () => window.removeEventListener("mousedown", handleGesture)
   }, [audioStarted])
 
   const patientSessionId = typeof window !== "undefined" ? localStorage.getItem("mediremind_patient_id") : null
@@ -68,29 +72,35 @@ export function NotificationManager() {
   }, [dismiss])
 
   const playNotificationSound = useCallback(async () => {
-    if (!audioStarted) return
+    if (!audioStarted) {
+      // Try one last time to start if it was missed
+      await Tone.start()
+      setAudioStarted(true)
+    }
     
-    // Stop any existing sound first
+    // Safety cleanup
     if (activeLoopRef.current) {
       activeLoopRef.current.stop()
       activeLoopRef.current.dispose()
     }
     
     try {
-      const synth = new Tone.PolySynth(Tone.Synth).toDestination()
+      const synth = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1 }
+      }).toDestination()
       activeSynthRef.current = synth
       
       const loop = new Tone.Loop((time) => {
-        // A simple, clear 4-note melodic sequence
         synth.triggerAttackRelease(["E5", "G5"], "8n", time)
-        synth.triggerAttackRelease(["C5", "E5"], "8n", time + 0.5)
-      }, "2n").start(0)
+        synth.triggerAttackRelease(["C5", "E5"], "8n", time + 0.4)
+      }, "1.5n").start(0)
       
       Tone.getTransport().start()
       activeLoopRef.current = loop
       setIsAlarmActive(true)
     } catch (e) { 
-      console.error("Audio playback failed", e) 
+      console.error("Audio Loop Error", e) 
     }
   }, [audioStarted])
 
@@ -101,7 +111,6 @@ export function NotificationManager() {
       const now = new Date()
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
-      // Trigger if it's a new minute and we haven't notified for this minute yet
       if (lastNotifiedMinute.current !== currentHHMM) {
         const medsToTake = meds.filter((m) => {
           if (!m.scheduledTimes || !Array.isArray(m.scheduledTimes)) return false
@@ -110,6 +119,10 @@ export function NotificationManager() {
 
         if (medsToTake.length > 0) {
           lastNotifiedMinute.current = currentHHMM
+          
+          // Capture list in a stable array for the toast
+          const stableMedsList = [...medsToTake]
+          
           playNotificationSound()
           
           const { id } = toast({
@@ -117,20 +130,20 @@ export function NotificationManager() {
             description: (
               <div className="space-y-4 mt-2 w-full max-w-[340px] animate-in fade-in zoom-in duration-300">
                 <div className="flex items-center gap-2 text-xs font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-full w-fit border border-primary/20 shadow-sm">
-                  <BellRing className="h-4 w-4 text-secondary animate-pulse" /> Due Now: {currentHHMM}
+                  <BellRing className="h-4 w-4 text-secondary animate-pulse" /> Scheduled Time: {currentHHMM}
                 </div>
                 
                 <div className="grid gap-2.5 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-                  {medsToTake.map((m) => (
-                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-4 py-2.5 bg-white dark:bg-card rounded-r-lg shadow-sm border border-muted hover:shadow-md transition-shadow">
+                  {stableMedsList.map((m) => (
+                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-4 py-2.5 bg-white dark:bg-card rounded-r-lg shadow-sm border border-muted">
                       <div className="font-bold text-base text-primary flex items-center gap-2">
                         <Pill className="h-4 w-4 text-secondary" /> 
-                        <span className="truncate">{m.medicineName || "Medicine"}</span>
+                        <span className="truncate">{m.medicineName || "Unknown Medicine"}</span>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground font-bold uppercase tracking-tight">
-                         <span className="bg-secondary/15 text-secondary-foreground px-2 py-0.5 rounded border border-secondary/10">{m.dosage || "N/A"}</span>
+                      <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground font-bold uppercase">
+                         <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded">{m.dosage || "N/A"}</span>
                          <span className="text-muted-foreground/30">•</span>
-                         <span className="flex items-center gap-1 text-primary/90"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
+                         <span className="flex items-center gap-1 text-primary"><Hash className="h-3 w-3" /> {m.tabletCount || 1} unit(s)</span>
                       </div>
                     </div>
                   ))}
@@ -138,16 +151,16 @@ export function NotificationManager() {
                 
                 <div className="text-[11px] text-muted-foreground italic border-t pt-3 font-semibold flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-ping" />
-                  Sound playing until you click "Stop Sound"
+                  Chime playing until you click Stop Sound
                 </div>
               </div>
             ),
             action: (
-              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-primary text-white hover:bg-primary/90 font-bold border-none shadow-md hover:scale-105 transition-transform h-12 px-6">
+              <ToastAction altText="Stop Sound" onClick={stopCurrentSound} className="bg-primary text-white hover:bg-primary/90 font-bold border-none shadow-md h-12 px-6">
                 <VolumeX className="h-5 w-5 mr-2" /> Stop Sound
               </ToastAction>
             ),
-            // Indefinite duration for alarm behavior
+            // Indefinite duration
             duration: 3600000, 
           })
           currentToastId.current = id
@@ -157,8 +170,6 @@ export function NotificationManager() {
 
     return () => {
       clearInterval(checkInterval)
-      // We explicitly DO NOT call stopCurrentSound() here because 
-      // we want the sound to continue even if the meds list re-fetches.
     }
   }, [meds, toast, playNotificationSound, stopCurrentSound])
 
