@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon } from "lucide-react"
+import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon, Users } from "lucide-react"
 import { NotificationManager } from "@/components/NotificationManager"
 import { doc } from "firebase/firestore"
 import Link from "next/link"
@@ -90,6 +90,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            
+            {hiProfile && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === "/staff"} tooltip="Staff Directory">
+                  <Link href="/staff" className="flex items-center gap-3">
+                    <Users className="h-5 w-5" />
+                    <span className="font-medium">Staff Directory</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={pathname === "/profile"} tooltip="Profile">
                 <Link href="/profile" className="flex items-center gap-3">

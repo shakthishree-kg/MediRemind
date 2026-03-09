@@ -33,8 +33,10 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /hospitalIncharges/{hospitalInchargeId} {
-      allow get: if isOwner(hospitalInchargeId);
-      allow list: if isOwner(hospitalInchargeId);
+      // Allow staff to see each other for administrative directory purposes
+      allow get: if isOwner(hospitalInchargeId) || isHospitalIncharge();
+      allow list: if isHospitalIncharge();
+      
       allow create: if isOwner(hospitalInchargeId);
       allow update: if isExistingOwner(hospitalInchargeId);
       allow delete: if isExistingOwner(hospitalInchargeId);
