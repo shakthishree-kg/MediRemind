@@ -1,22 +1,42 @@
+
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useUser, useFirestore, useDoc } from "@/firebase"
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import { Pill, LayoutDashboard, List, User, BrainCircuit, LogOut, Loader2 } from "lucide-react"
+import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon } from "lucide-react"
 import { NotificationManager } from "@/components/NotificationManager"
 import { doc } from "firebase/firestore"
 import Link from "next/link"
 import { getAuth, signOut } from "firebase/auth"
+import { Button } from "@/components/ui/button"
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
+  const [theme, setTheme] = useState<"light" | "dark">("light")
 
-  // Attempt to load HI profile or Patient profile to show correct name in header
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("theme") as "light" | "dark" | null
+    if (savedTheme) {
+      setTheme(savedTheme)
+      document.documentElement.classList.toggle("dark", savedTheme === "dark")
+    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      setTheme("dark")
+      document.documentElement.classList.add("dark")
+    }
+  }, [])
+
+  const toggleTheme = () => {
+    const newTheme = theme === "light" ? "dark" : "light"
+    setTheme(newTheme)
+    localStorage.setItem("theme", newTheme)
+    document.documentElement.classList.toggle("dark", newTheme === "dark")
+  }
+
   const hiRef = user ? doc(db, "hospitalIncharges", user.uid) : null
   const { data: hiProfile } = useDoc(hiRef)
 
@@ -51,7 +71,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <NotificationManager />
-      <Sidebar variant="sidebar" className="bg-white border-r">
+      <Sidebar variant="sidebar" className="bg-white dark:bg-card border-r">
         <SidebarHeader className="p-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary rounded-lg">
@@ -88,7 +108,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
-        <div className="mt-auto p-4">
+        <div className="mt-auto p-4 space-y-2">
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 text-muted-foreground"
+            onClick={toggleTheme}
+          >
+            {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+            <span className="font-medium">{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+          </Button>
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 w-full p-2 text-muted-foreground hover:text-destructive transition-colors"
@@ -99,7 +127,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </Sidebar>
       <SidebarInset className="bg-background">
-        <header className="flex h-16 items-center border-b px-6 bg-white/50 backdrop-blur-md sticky top-0 z-10">
+        <header className="flex h-16 items-center border-b px-6 bg-white/50 dark:bg-card/50 backdrop-blur-md sticky top-0 z-10">
           <SidebarTrigger />
           <div className="ml-4 font-headline font-semibold text-lg text-primary capitalize">
             {pathname.split("/")[1]?.replace(/-/g, " ") || "Dashboard"}

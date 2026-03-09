@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Pill, ShieldCheck, User, Loader2, Mail, Lock, UserCircle } from "lucide-react"
+import { Pill, User, Loader2, Mail, Lock, UserCircle, Eye, EyeOff } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
 export default function LoginPage() {
@@ -19,12 +19,12 @@ export default function LoginPage() {
   const [name, setName] = useState("")
   const [patientId, setPatientId] = useState("")
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
   const auth = useAuth()
   const db = useFirestore()
   const { user, isUserLoading } = useUser()
 
-  // If user is already logged in, redirect to dashboard
   useEffect(() => {
     if (!isUserLoading && user) {
       router.push("/dashboard")
@@ -53,7 +53,6 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
-      // Create the profile document required by security rules
       await setDoc(doc(db, "hospitalIncharges", userCredential.user.uid), {
         id: userCredential.user.uid,
         name: name,
@@ -82,7 +81,6 @@ export default function LoginPage() {
       const patientDoc = await getDoc(doc(db, "patients", patientId))
       if (patientDoc.exists()) {
         await signInAnonymously(auth)
-        // Store patient ID in local storage for session reference since anonymous auth doesn't map to patient doc ID directly
         localStorage.setItem("mediremind_patient_id", patientId)
         router.push("/dashboard")
       } else {
@@ -107,10 +105,31 @@ export default function LoginPage() {
     )
   }
 
+  const PasswordInput = ({ value, onChange, placeholder }: { value: string, onChange: (v: string) => void, placeholder: string }) => (
+    <div className="relative">
+      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+      <Input
+        type={showPassword ? "text" : "password"}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
+        className="pl-10 pr-10 h-12 bg-muted/30 border-none"
+      />
+      <button
+        type="button"
+        onClick={() => setShowPassword(!showPassword)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+      >
+        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+      </button>
+    </div>
+  )
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md shadow-lg border-none overflow-hidden">
-        <CardHeader className="text-center bg-white pb-8">
+        <CardHeader className="text-center bg-white dark:bg-card pb-8">
           <div className="flex justify-center mb-4">
             <div className="p-3 bg-primary rounded-2xl shadow-inner">
               <Pill className="h-8 w-8 text-white" />
@@ -122,8 +141,8 @@ export default function LoginPage() {
         <CardContent className="pt-6">
           <Tabs defaultValue="patient" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-8 bg-muted/50 p-1">
-              <TabsTrigger value="patient" className="data-[state=active]:bg-white">Patient</TabsTrigger>
-              <TabsTrigger value="staff" className="data-[state=active]:bg-white">Hospital Staff</TabsTrigger>
+              <TabsTrigger value="patient" className="data-[state=active]:bg-white dark:data-[state=active]:bg-background">Patient</TabsTrigger>
+              <TabsTrigger value="staff" className="data-[state=active]:bg-white dark:data-[state=active]:bg-background">Hospital Staff</TabsTrigger>
             </TabsList>
             
             <TabsContent value="patient">
@@ -173,17 +192,7 @@ export default function LoginPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Password</label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                        <Input
-                          type="password"
-                          placeholder="••••••••"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                          className="pl-10 h-12 bg-muted/30 border-none"
-                        />
-                      </div>
+                      <PasswordInput value={password} onChange={setPassword} placeholder="••••••••" />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Staff Sign In"}
@@ -222,17 +231,7 @@ export default function LoginPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-primary/80">Create Password</label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                        <Input
-                          type="password"
-                          placeholder="••••••••"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                          className="pl-10 h-12 bg-muted/30 border-none"
-                        />
-                      </div>
+                      <PasswordInput value={password} onChange={setPassword} placeholder="••••••••" />
                     </div>
                     <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-all shadow-sm">
                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create Staff Account"}
