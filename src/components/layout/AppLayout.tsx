@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon, Users } from "lucide-react"
+import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon, Users, Clock as ClockIcon } from "lucide-react"
 import { NotificationManager } from "@/components/NotificationManager"
 import { doc } from "firebase/firestore"
 import Link from "next/link"
@@ -16,7 +16,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { user, isUserLoading } = useUser()
   const db = useFirestore()
-  const [theme, setTheme] = useState<"light" | "dark">("light")
+  const [theme, setTheme] = useState<"light" | "dark" | "light">("light")
+  const [currentTime, setCurrentTime] = useState<string>("")
+
+  // Clock effect to display current time
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date()
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }))
+    }
+    updateClock()
+    const timer = setInterval(updateClock, 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme") as "light" | "dark" | null
@@ -144,8 +156,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="ml-4 font-headline font-semibold text-lg text-primary capitalize">
             {pathname.split("/")[1]?.replace(/-/g, " ") || "Dashboard"}
           </div>
+
+          <div className="mx-auto flex items-center gap-2 px-4 py-1.5 bg-accent/50 rounded-full border border-primary/10 shadow-sm animate-in fade-in duration-500">
+             <ClockIcon className="h-4 w-4 text-primary animate-pulse" />
+             <span className="font-mono text-sm font-bold text-primary tracking-wider">
+               {currentTime || "Initializing..."}
+             </span>
+          </div>
+
           <div className="ml-auto flex items-center gap-4">
-            <div className="text-right">
+            <div className="text-right hidden sm:block">
               <p className="text-sm font-medium text-foreground">{displayName}</p>
               <p className="text-xs text-muted-foreground">ID: {displayId}</p>
             </div>
