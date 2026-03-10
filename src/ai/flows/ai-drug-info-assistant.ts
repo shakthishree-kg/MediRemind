@@ -26,38 +26,31 @@ export type AIDrugInfoAssistantOutput = z.infer<
   typeof AIDrugInfoAssistantOutputSchema
 >;
 
-const aiDrugInfoAssistantPrompt = ai.definePrompt({
-  name: 'aiDrugInfoAssistantPrompt',
-  model: 'googleai/gemini-1.5-flash',
-  input: {schema: AIDrugInfoAssistantInputSchema},
-  output: {schema: AIDrugInfoAssistantOutputSchema},
-  config: {
-    safetySettings: [
-      {
-        category: 'HARM_CATEGORY_HATE_SPEECH',
-        threshold: 'BLOCK_NONE',
+/**
+ * A Genkit flow that retrieves pharmacological information about a medicine.
+ */
+export async function getDrugInformation(
+  input: AIDrugInfoAssistantInput
+): Promise<AIDrugInfoAssistantOutput> {
+  try {
+    const response = await ai.generate({
+      model: 'googleai/gemini-1.5-flash',
+      input: input,
+      output: {
+        schema: AIDrugInfoAssistantOutputSchema,
       },
-      {
-        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_NONE',
+      config: {
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_CIVIC_INTEGRITY', threshold: 'BLOCK_NONE' },
+        ],
       },
-      {
-        category: 'HARM_CATEGORY_HARASSMENT',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_CIVIC_INTEGRITY',
-        threshold: 'BLOCK_NONE',
-      },
-    ],
-  },
-  prompt: `You are a pharmacological encyclopedia system. 
+      prompt: `You are a pharmacological encyclopedia system. 
 
-Your task is to provide a brief, factual, and objective 2-3 sentence summary of the chemical compound or pharmaceutical entry: "{{medicineName}}".
+Your task is to provide a brief, factual, and objective 2-3 sentence summary of the chemical compound or pharmaceutical entry: "${input.medicineName}".
 
 Guidelines:
 1. Identify the drug class (e.g., NSAID, Biguanide, etc.) and its primary pharmacological action.
@@ -66,20 +59,14 @@ Guidelines:
 4. Do NOT provide medical advice, diagnosis, or specific dosage instructions.
 5. If the input is not a recognized pharmaceutical entry, return "Data not available in the pharmacological database for this entry."
 
-Entry: {{medicineName}}`,
-});
+Entry: ${input.medicineName}`,
+    });
 
-export async function getDrugInformation(
-  input: AIDrugInfoAssistantInput
-): Promise<AIDrugInfoAssistantOutput> {
-  try {
-    const {output} = await aiDrugInfoAssistantPrompt(input);
-    
-    if (!output || !output.info) {
+    if (!response.output) {
       return { info: "I could not find specific pharmacological data for that entry. Please check the spelling or try a generic name like 'Paracetamol'." };
     }
     
-    return output;
+    return response.output;
   } catch (e) {
     console.error("AI Flow Execution Error:", e);
     return { info: "I encountered an error while consulting the database. This can happen with certain complex terms or due to service limitations. Please try again with a simple name like 'Aspirin' or 'Dolo 650'." };
