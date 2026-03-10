@@ -14,10 +14,7 @@ export function NotificationManager() {
   const db = useFirestore()
   const { toast, dismiss } = useToast()
   
-  // State for patient ID from storage
   const [patientSessionId, setPatientSessionId] = useState<string | null>(null)
-  
-  // Track notified IDs to prevent repeated triggers for the same med in the same minute
   const notifiedMinuteRef = useRef<string | null>(null)
   const notifiedIdsRef = useRef<Set<string>>(new Set())
   
@@ -31,7 +28,6 @@ export function NotificationManager() {
     }
   }, [])
 
-  // Global gesture listener to unlock the Web Audio context
   useEffect(() => {
     const unlockAudio = async () => {
       if (Tone.getContext().state !== "running") {
@@ -111,6 +107,67 @@ export function NotificationManager() {
     }
   }, [])
 
+  const showMedicationToast = useCallback((medList: any[], timeLabel: string) => {
+    if (currentToastId.current) {
+      dismiss(currentToastId.current)
+    }
+
+    const { id } = toast({
+      title: "MEDICATION ALERT",
+      description: (
+        <div className="space-y-4 mt-2 w-full min-w-[320px] animate-in fade-in duration-500">
+          <div className="flex items-center gap-2 text-primary font-bold bg-primary/10 px-3 py-2 rounded-xl border border-primary/20 shadow-sm">
+            <BellRing className="h-4 w-4 text-secondary animate-pulse" /> 
+            Scheduled Time: {timeLabel}
+          </div>
+          
+          <div className="grid gap-3 max-h-[300px] overflow-y-auto pr-1">
+            {medList.map((m) => (
+              <div key={m.id || Math.random()} className="flex flex-col border-l-4 border-secondary pl-4 py-3 bg-white dark:bg-card rounded-r-xl shadow-sm border border-muted/50 group hover:border-secondary transition-colors">
+                <div className="font-bold text-base text-primary flex items-center gap-2">
+                  <Pill className="h-4 w-4 text-secondary group-hover:scale-110 transition-transform" /> 
+                  <span className="truncate">{m.medicineName}</span>
+                </div>
+                <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground font-bold uppercase">
+                   <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded-md border border-secondary/10">{m.dosage}</span>
+                   <span className="text-muted-foreground/30">•</span>
+                   <span className="flex items-center gap-1 text-primary"><Hash className="h-3 w-3" /> {m.tabletCount} unit(s)</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="pt-2">
+            <Button 
+              onClick={stopCurrentSound} 
+              className="w-full h-12 bg-primary text-white hover:bg-primary/90 font-bold shadow-lg flex items-center justify-center gap-2 rounded-xl"
+            >
+              <VolumeX className="h-5 w-5" />
+              STOP ALERT & SOUND
+            </Button>
+          </div>
+        </div>
+      ),
+      duration: 3600000, 
+    })
+    currentToastId.current = id
+  }, [toast, dismiss, stopCurrentSound])
+
+  useEffect(() => {
+    const handleTriggerDemo = async () => {
+      await Tone.start()
+      playNotificationSound()
+      const demoMeds = [
+        { medicineName: "Preview Medicine A", dosage: "500mg", tabletCount: 1 },
+        { medicineName: "Preview Medicine B", dosage: "200mg", tabletCount: 2 }
+      ]
+      showMedicationToast(demoMeds, "NOW (Demo)")
+    }
+
+    window.addEventListener("mediremind-trigger-demo", handleTriggerDemo)
+    return () => window.removeEventListener("mediremind-trigger-demo", handleTriggerDemo)
+  }, [playNotificationSound, showMedicationToast])
+
   useEffect(() => {
     if (!meds) return
 
@@ -118,7 +175,6 @@ export function NotificationManager() {
       const now = new Date()
       const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 
-      // Clear notified IDs if the minute has passed
       if (notifiedMinuteRef.current !== currentHHMM) {
         notifiedIdsRef.current.clear()
         notifiedMinuteRef.current = currentHHMM
@@ -130,69 +186,18 @@ export function NotificationManager() {
       })
 
       if (dueMeds.length > 0) {
-        // Find meds that haven't triggered an alert yet this minute
         const newMedsToNotify = dueMeds.filter(m => !notifiedIdsRef.current.has(m.id))
         
         if (newMedsToNotify.length > 0) {
           newMedsToNotify.forEach(m => notifiedIdsRef.current.add(m.id))
-          
-          // Only play sound and show toast if not already showing one for this batch
           playNotificationSound()
-          
-          if (currentToastId.current) {
-            dismiss(currentToastId.current)
-          }
-
-          const { id } = toast({
-            title: "MEDICATION ALERT",
-            description: (
-              <div className="space-y-4 mt-2 w-full min-w-[320px] animate-in fade-in duration-500">
-                <div className="flex items-center gap-2 text-primary font-bold bg-primary/10 px-3 py-2 rounded-xl border border-primary/20 shadow-sm">
-                  <BellRing className="h-4 w-4 text-secondary animate-pulse" /> 
-                  Scheduled Time: {currentHHMM}
-                </div>
-                
-                <div className="grid gap-3 max-h-[300px] overflow-y-auto pr-1">
-                  {dueMeds.map((m) => (
-                    <div key={m.id} className="flex flex-col border-l-4 border-secondary pl-4 py-3 bg-white dark:bg-card rounded-r-xl shadow-sm border border-muted/50 group hover:border-secondary transition-colors">
-                      <div className="font-bold text-base text-primary flex items-center gap-2">
-                        <Pill className="h-4 w-4 text-secondary group-hover:scale-110 transition-transform" /> 
-                        <span className="truncate">{m.medicineName}</span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground font-bold uppercase">
-                         <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded-md border border-secondary/10">{m.dosage}</span>
-                         <span className="text-muted-foreground/30">•</span>
-                         <span className="flex items-center gap-1 text-primary"><Hash className="h-3 w-3" /> {m.tabletCount} unit(s)</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                
-                <div className="pt-2">
-                  <Button 
-                    onClick={stopCurrentSound} 
-                    className="w-full h-12 bg-primary text-white hover:bg-primary/90 font-bold shadow-lg flex items-center justify-center gap-2 rounded-xl"
-                  >
-                    <VolumeX className="h-5 w-5" />
-                    STOP ALERT & SOUND
-                  </Button>
-                </div>
-
-                <div className="text-[10px] text-muted-foreground italic border-t pt-2 font-semibold flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-secondary animate-ping" />
-                  Alarm active until stopped manually
-                </div>
-              </div>
-            ),
-            duration: 3600000, // Stay for 1 hour or until manual stop
-          })
-          currentToastId.current = id
+          showMedicationToast(dueMeds, currentHHMM)
         }
       }
     }, 1000)
 
     return () => clearInterval(checkInterval)
-  }, [meds, toast, playNotificationSound, stopCurrentSound, dismiss])
+  }, [meds, playNotificationSound, showMedicationToast])
 
   return null
 }

@@ -5,12 +5,11 @@ import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { collection, query, where, doc, addDoc, getDocs, deleteDoc } from "firebase/firestore"
-import { Pill, Clock, Plus, ArrowRight, Loader2, UserCircle, Hash, Volume2, Trash2, Zap } from "lucide-react"
+import { collection, query, where, doc, getDocs, deleteDoc } from "firebase/firestore"
+import { Pill, Clock, Plus, ArrowRight, Loader2, UserCircle, Hash, Volume2, Trash2, Zap, BellRing } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "@/hooks/use-toast"
-import * as Tone from "tone"
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser()
@@ -43,46 +42,9 @@ export default function DashboardPage() {
   }, [targetPatientId, hiProfile, db])
   const { data: patientMeds } = useCollection(medsQuery)
 
-  const handleTriggerDemo = async () => {
-    if (!user || !db) return
-    
-    // Unlock audio context
-    await Tone.start()
-    
-    const now = new Date()
-    const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
-    const pid = targetPatientId || "demo-patient"
-
-    try {
-      // Add two demo medications for the current minute
-      const demoMeds = [
-        { name: "Demo Vitamin C", dosage: "500mg", count: 1 },
-        { name: "Demo Ibuprofen", dosage: "200mg", count: 2 }
-      ]
-
-      for (const med of demoMeds) {
-        await addDoc(collection(db, "medicineSchedules"), {
-          patientId: pid,
-          hospitalInchargeId: user.uid,
-          medicineName: med.name,
-          dosage: med.dosage,
-          tabletCount: med.count,
-          scheduledTimes: [currentHHMM],
-          frequency: "daily",
-          startDate: new Date().toISOString().split('T')[0],
-          isActive: true,
-          lastModifiedDate: new Date().toISOString(),
-          isDemo: true
-        })
-      }
-
-      toast({
-        title: "Demo Started",
-        description: `Alarm will trigger at ${currentHHMM} with 2 medicines.`,
-      })
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "Demo Failed", description: e.message })
-    }
+  const handlePreviewAlert = () => {
+    // Trigger the demo event that NotificationManager is listening for
+    window.dispatchEvent(new CustomEvent("mediremind-trigger-demo"))
   }
 
   const handleClearDemos = async () => {
@@ -92,7 +54,7 @@ export default function DashboardPage() {
       const snapshot = await getDocs(q)
       const deletePromises = snapshot.docs.map(d => deleteDoc(d.ref))
       await Promise.all(deletePromises)
-      toast({ title: "Demos Cleared", description: "All test data removed." })
+      toast({ title: "Demos Cleared", description: "All test data removed from database." })
     } catch (e: any) {
       toast({ variant: "destructive", title: "Clear Failed", description: e.message })
     }
@@ -111,28 +73,23 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Demo Controls Section */}
-        <Card className="border-none shadow-sm bg-accent/30 rounded-3xl overflow-hidden border border-secondary/20">
-          <CardContent className="p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-secondary rounded-xl">
-                <Zap className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <p className="font-bold text-primary">Demo Mode</p>
-                <p className="text-xs text-muted-foreground">Test the alarm sound and medication list alerts.</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={handleTriggerDemo} className="bg-primary hover:bg-primary/90 rounded-xl h-10 px-4 gap-2">
-                <Volume2 className="h-4 w-4" /> Trigger Alarm Now
-              </Button>
-              <Button variant="outline" onClick={handleClearDemos} className="bg-white hover:bg-destructive/10 text-destructive border-destructive/20 rounded-xl h-10 px-4 gap-2">
-                <Trash2 className="h-4 w-4" /> Clear Demos
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Preview Alert Button - Non-blocking demo */}
+        <div className="flex justify-end gap-2">
+          <Button 
+            onClick={handlePreviewAlert} 
+            variant="outline"
+            className="rounded-xl border-secondary/30 bg-secondary/5 text-secondary hover:bg-secondary hover:text-white transition-all gap-2 h-10"
+          >
+            <BellRing className="h-4 w-4" /> Preview Notification Alert
+          </Button>
+          <Button 
+            variant="ghost" 
+            onClick={handleClearDemos} 
+            className="text-muted-foreground text-xs hover:text-destructive h-10"
+          >
+            <Trash2 className="h-3 w-3 mr-1" /> Clear DB Demos
+          </Button>
+        </div>
 
         {hiProfile ? (
           <div className="space-y-6">
