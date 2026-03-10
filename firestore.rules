@@ -21,7 +21,8 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /hospitalIncharges/{hospitalInchargeId} {
-      allow get: if isOwner(hospitalInchargeId) || isHospitalIncharge();
+      // Allow any signed-in user (including patients) to get incharge details for display
+      allow get: if isSignedIn();
       allow list: if isHospitalIncharge();
       allow create: if isOwner(hospitalInchargeId);
       allow update: if isOwner(hospitalInchargeId);
@@ -30,7 +31,7 @@ service cloud.firestore {
     }
 
     match /patients/{patientId} {
-      // Allow lookup by any signed-in user for the name verification flow
+      // Allow lookup by any signed-in user for the name verification flow and profile viewing
       allow get: if isSignedIn();
       allow list: if isHospitalIncharge();
 
