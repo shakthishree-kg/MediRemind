@@ -25,7 +25,7 @@ service cloud.firestore {
       allow list: if isHospitalIncharge();
       allow create: if isOwner(hospitalInchargeId);
       allow update: if isOwner(hospitalInchargeId);
-      // Remove option disabled as per latest requirement
+      // Remove option strictly disabled
       allow delete: if false;
     }
 
