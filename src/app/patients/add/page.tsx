@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, UserPlus, ShieldAlert } from "lucide-react"
+import { Loader2, UserPlus, ShieldAlert, Upload, Image as ImageIcon } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
 export default function AddPatientPage() {
@@ -33,10 +33,38 @@ export default function AddPatientPage() {
     pictureUrl: ""
   })
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (file.size > 1024 * 1024) { // 1MB limit for Base64 storage
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: "Please select an image smaller than 1MB."
+        })
+        return
+      }
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setFormData({ ...formData, pictureUrl: reader.result as string })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) return
     
+    if (formData.contactNumber.length !== 10) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Phone Number",
+        description: "Phone number must be exactly 10 digits.",
+      })
+      return
+    }
+
     setLoading(true)
     try {
       const patientRef = doc(db, "patients", formData.id.trim())
@@ -55,13 +83,13 @@ export default function AddPatientPage() {
       await setDoc(patientRef, {
         id: formData.id.trim(),
         name: formData.name.trim(),
-        contactNumber: formData.contactNumber.trim(),
+        contactNumber: formData.contactNumber,
         dateOfBirth: formData.dateOfBirth,
         address: formData.address.trim(),
         guardianName: formData.guardianName.trim(),
         bloodGroup: formData.bloodGroup,
-        patientType: formData.patientType,
-        pictureUrl: formData.pictureUrl.trim() || `https://picsum.photos/seed/${formData.id}/200`,
+        patientType: formData.patientType.trim(),
+        pictureUrl: formData.pictureUrl || `https://picsum.photos/seed/${formData.id}/200`,
         hospitalInchargeId: user.uid,
         dateRegistered: new Date().toISOString()
       })
@@ -119,20 +147,15 @@ export default function AddPatientPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="patient-type">Patient Category</Label>
-                  <Select value={formData.patientType} onValueChange={(val) => setFormData({...formData, patientType: val})}>
-                    <SelectTrigger className="h-12 bg-muted/20">
-                      <SelectValue placeholder="Select Category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Inpatient">Inpatient</SelectItem>
-                      <SelectItem value="Outpatient">Outpatient</SelectItem>
-                      <SelectItem value="Emergency">Emergency</SelectItem>
-                      <SelectItem value="Chronic Care">Chronic Care</SelectItem>
-                      <SelectItem value="Pediatric">Pediatric</SelectItem>
-                      <SelectItem value="Geriatric">Geriatric</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="patient-type">Patient Category (Manual Type)</Label>
+                  <Input
+                    id="patient-type"
+                    placeholder="e.g. Inpatient, Cardiac Ward..."
+                    value={formData.patientType}
+                    onChange={(e) => setFormData({ ...formData, patientType: e.target.value })}
+                    required
+                    className="h-12 bg-muted/20"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="patient-blood">Blood Group</Label>
@@ -153,12 +176,17 @@ export default function AddPatientPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="patient-phone">Phone Number</Label>
+                  <Label htmlFor="patient-phone">Phone Number (10 Digits)</Label>
                   <Input
                     id="patient-phone"
-                    placeholder="+1 234 567 890"
+                    placeholder="1234567890"
+                    type="tel"
                     value={formData.contactNumber}
-                    onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 10)
+                      setFormData({ ...formData, contactNumber: val })
+                    }}
+                    required
                     className="h-12 bg-muted/20"
                   />
                 </div>
@@ -193,14 +221,32 @@ export default function AddPatientPage() {
                   />
                 </div>
                 <div className="col-span-full space-y-2">
-                  <Label htmlFor="patient-pic">Profile Picture URL (Optional, PNG/JPG)</Label>
-                  <Input
-                    id="patient-pic"
-                    placeholder="https://images.unsplash.com/..."
-                    value={formData.pictureUrl}
-                    onChange={(e) => setFormData({ ...formData, pictureUrl: e.target.value })}
-                    className="h-12 bg-muted/20"
-                  />
+                  <Label>Profile Picture (Upload from Library)</Label>
+                  <div className="flex items-center gap-4">
+                    <div className="h-24 w-24 rounded-2xl overflow-hidden bg-muted border-2 border-dashed flex items-center justify-center shrink-0">
+                      {formData.pictureUrl ? (
+                        <img src={formData.pictureUrl} alt="Preview" className="h-full w-full object-cover" />
+                      ) : (
+                        <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <Input
+                        type="file"
+                        accept="image/png, image/jpeg"
+                        onChange={handleFileChange}
+                        className="hidden"
+                        id="picture-upload"
+                      />
+                      <Label
+                        htmlFor="picture-upload"
+                        className="flex items-center gap-2 w-fit px-4 py-2 bg-accent rounded-lg cursor-pointer hover:bg-accent/80 transition-colors border border-secondary/20 font-bold text-secondary"
+                      >
+                        <Upload className="h-4 w-4" /> Choose PNG/JPG
+                      </Label>
+                      <p className="text-[10px] text-muted-foreground mt-2">Max size: 1MB. Supported: PNG, JPG.</p>
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -53,7 +53,7 @@
         },
         "pictureUrl": {
           "type": "string",
-          "description": "URL to the patient's profile picture.",
+          "description": "Data URI or URL to the patient's profile picture.",
           "format": "uri"
         },
         "dateOfBirth": {
@@ -63,7 +63,7 @@
         },
         "contactNumber": {
           "type": "string",
-          "description": "The primary contact number for the patient."
+          "description": "The primary contact number for the patient (10 digits)."
         },
         "address": {
           "type": "string",
@@ -79,8 +79,7 @@
         },
         "patientType": {
           "type": "string",
-          "description": "The category of the patient (e.g., Inpatient, Outpatient, Emergency).",
-          "enum": ["Inpatient", "Outpatient", "Emergency", "Chronic Care", "Pediatric", "Geriatric"]
+          "description": "The category of the patient (manually entered string)."
         },
         "emergencyContactName": {
           "type": "string",

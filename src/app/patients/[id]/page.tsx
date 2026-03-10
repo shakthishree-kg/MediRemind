@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
-import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, Calendar, MapPin, User as UserIcon, Droplets, HeartPulse } from "lucide-react"
+import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, Calendar, MapPin, User as UserIcon, Droplets, HeartPulse, Upload, Image as ImageIcon } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "@/hooks/use-toast"
 
@@ -50,7 +50,7 @@ export default function PatientDetailHI() {
         address: patient.address || "",
         guardianName: patient.guardianName || "",
         bloodGroup: patient.bloodGroup || "",
-        patientType: patient.patientType || "Outpatient"
+        patientType: patient.patientType || ""
       })
     }
   }, [patient])
@@ -60,6 +60,25 @@ export default function PatientDetailHI() {
     return query(collection(db, "medicineSchedules"), where("patientId", "==", id))
   }, [id, db, user])
   const { data: meds } = useCollection(medsQuery)
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (file.size > 1024 * 1024) {
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: "Please select an image smaller than 1MB."
+        })
+        return
+      }
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setEditForm({ ...editForm, pictureUrl: reader.result as string })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
 
   const calculateAge = (dob: string) => {
     if (!dob) return "N/A"
@@ -75,6 +94,15 @@ export default function PatientDetailHI() {
 
   const handleUpdateProfile = async () => {
     if (!patientRef || !editForm.name) return
+    if (editForm.contactNumber.length !== 10) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Phone Number",
+        description: "Phone number must be exactly 10 digits.",
+      })
+      return
+    }
+
     try {
       await updateDoc(patientRef, {
         name: editForm.name,
@@ -154,7 +182,7 @@ export default function PatientDetailHI() {
               <h1 className="text-3xl font-headline font-bold text-primary">{patient.name}</h1>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-muted-foreground font-mono text-sm">Access ID: {patient.id}</span>
-                <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded text-xs font-bold">{patient.patientType || "Outpatient"}</span>
+                <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded text-xs font-bold">{patient.patientType || "N/A"}</span>
               </div>
             </div>
             <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
@@ -176,26 +204,22 @@ export default function PatientDetailHI() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Patient Category</Label>
-                    <Select value={editForm.patientType} onValueChange={(val) => setEditForm({...editForm, patientType: val})}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select Category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Inpatient">Inpatient</SelectItem>
-                        <SelectItem value="Outpatient">Outpatient</SelectItem>
-                        <SelectItem value="Emergency">Emergency</SelectItem>
-                        <SelectItem value="Chronic Care">Chronic Care</SelectItem>
-                        <SelectItem value="Pediatric">Pediatric</SelectItem>
-                        <SelectItem value="Geriatric">Geriatric</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Label>Patient Category (Manual)</Label>
+                    <Input 
+                      placeholder="e.g. Inpatient, Cardiac"
+                      value={editForm.patientType} 
+                      onChange={e => setEditForm({...editForm, patientType: e.target.value})} 
+                    />
                   </div>
                   <div className="space-y-2">
-                    <Label>Phone Number</Label>
+                    <Label>Phone Number (10 Digits)</Label>
                     <Input 
+                      type="tel"
                       value={editForm.contactNumber} 
-                      onChange={e => setEditForm({...editForm, contactNumber: e.target.value})} 
+                      onChange={e => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 10)
+                        setEditForm({...editForm, contactNumber: val})
+                      }} 
                     />
                   </div>
                   <div className="space-y-2">
@@ -239,17 +263,31 @@ export default function PatientDetailHI() {
                     />
                   </div>
                   <div className="space-y-2 col-span-full">
-                    <Label>Profile Picture URL (PNG/JPG Support)</Label>
-                    <Input 
-                      value={editForm.pictureUrl} 
-                      onChange={e => setEditForm({...editForm, pictureUrl: e.target.value})} 
-                      placeholder="https://..."
-                    />
-                    {editForm.pictureUrl && (
-                      <div className="mt-2 h-20 w-20 rounded-lg overflow-hidden border">
-                         <img src={editForm.pictureUrl} alt="Preview" className="h-full w-full object-cover" />
+                    <Label>Profile Picture (Upload)</Label>
+                    <div className="flex items-center gap-4">
+                      <div className="h-16 w-16 rounded-xl overflow-hidden border bg-muted flex items-center justify-center shrink-0">
+                        {editForm.pictureUrl ? (
+                          <img src={editForm.pictureUrl} alt="Preview" className="h-full w-full object-cover" />
+                        ) : (
+                          <ImageIcon className="h-6 w-6 text-muted-foreground/50" />
+                        )}
                       </div>
-                    )}
+                      <div className="flex-1">
+                        <Input
+                          type="file"
+                          accept="image/png, image/jpeg"
+                          onChange={handleFileChange}
+                          className="hidden"
+                          id="edit-picture-upload"
+                        />
+                        <Label
+                          htmlFor="edit-picture-upload"
+                          className="flex items-center gap-2 w-fit px-3 py-1.5 bg-accent rounded-md cursor-pointer hover:bg-accent/80 transition-colors border border-secondary/20 text-xs font-bold text-secondary"
+                        >
+                          <Upload className="h-3 w-3" /> Change PNG/JPG
+                        </Label>
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <DialogFooter>
@@ -326,7 +364,7 @@ export default function PatientDetailHI() {
             <CardContent className="space-y-2">
               <div className="flex justify-between text-sm py-1 border-b">
                 <span className="text-muted-foreground">Category</span>
-                <span className="font-bold text-primary">{patient.patientType || "Outpatient"}</span>
+                <span className="font-bold text-primary">{patient.patientType || "N/A"}</span>
               </div>
               <div className="flex justify-between text-sm py-1 border-b">
                 <span className="text-muted-foreground">DOB / Age</span>
