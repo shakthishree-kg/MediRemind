@@ -36,9 +36,16 @@ const aiDrugInfoAssistantPrompt = ai.definePrompt({
   name: 'aiDrugInfoAssistantPrompt',
   input: {schema: AIDrugInfoAssistantInputSchema},
   output: {schema: AIDrugInfoAssistantOutputSchema},
-  prompt: `You are a helpful AI assistant providing brief, general factual information about medicines.
+  prompt: `You are a professional and helpful medical information assistant. 
 
-Provide concise, general information about the medicine named "{{{medicineName}}}". Focus on common uses, main purpose, or frequently asked questions. Keep the response to 2-3 sentences max. If you cannot find information, state that clearly.
+Your task is to provide brief, general factual information about the medication: "{{{medicineName}}}".
+
+Guidelines:
+1. Be concise. The response MUST be between 2 and 4 sentences.
+2. Focus on the primary medical purpose of the drug and what it is commonly used to treat.
+3. Mention the class of drug if applicable (e.g., "It is a statin used to lower cholesterol").
+4. Maintain a neutral, factual, and informative tone.
+5. If you do not recognize the medicine name, politely state that you could not find verified information for that specific name.
 
 Medicine Name: {{{medicineName}}}`,
 });
@@ -51,6 +58,9 @@ const aiDrugInfoAssistantFlow = ai.defineFlow(
   },
   async (input) => {
     const {output} = await aiDrugInfoAssistantPrompt(input);
-    return output!;
+    if (!output || !output.info) {
+      return { info: "I'm sorry, I couldn't find specific information for that medicine. Please check the spelling or consult a healthcare professional." };
+    }
+    return output;
   }
 );
