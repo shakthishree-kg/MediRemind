@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { getDrugInformation } from "@/ai/flows/ai-drug-info-assistant"
-import { Card, CardContent, CardHeader, CardTitle } from "lucide-react"
 import { Card as ShadCard, CardContent as ShadCardContent, CardHeader as ShadCardHeader, CardTitle as ShadCardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -31,6 +30,7 @@ export default function AIAssistantPage() {
       const response = await getDrugInformation({ medicineName: medicineToSearch })
       setResult(response.info)
     } catch (error) {
+      console.error("AI Assistant Error:", error)
       setResult("I apologize, but I encountered an error while retrieving information. Please ensure you have a valid internet connection and try again.")
     } finally {
       setLoading(false)
