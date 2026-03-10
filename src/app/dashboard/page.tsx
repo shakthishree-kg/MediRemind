@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -5,7 +6,7 @@ import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { collection, query, where, doc, getDocs, deleteDoc } from "firebase/firestore"
-import { Pill, Clock, Plus, ArrowRight, Loader2, UserCircle, Hash, Trash2, BellRing, ShieldCheck } from "lucide-react"
+import { Pill, Clock, Plus, ArrowRight, Loader2, UserCircle, Hash, Trash2, BellRing, ShieldCheck, UtensilsCrossed } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "@/hooks/use-toast"
@@ -30,13 +31,11 @@ export default function DashboardPage() {
   }, [user, hiProfile, db])
   const { data: managedPatients, isLoading: isPatientsLoading } = useCollection(patientsQuery)
 
-  // Ensure target ID is only computed if user is authenticated to prevent early fetch errors
   const targetPatientId = user ? (hiProfile ? null : (patientSessionId || user.uid)) : null
   
   const patientProfileRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
   const { data: patientProfile, isLoading: isPatientProfileLoading } = useDoc(patientProfileRef)
 
-  // Fetch Incharge Info for the patient
   const inchargeRef = useMemoFirebase(() => (patientProfile?.hospitalInchargeId && db) ? doc(db, "hospitalIncharges", patientProfile.hospitalInchargeId) : null, [patientProfile?.hospitalInchargeId, db])
   const { data: assignedIncharge } = useDoc(inchargeRef)
 
@@ -137,7 +136,6 @@ export default function DashboardPage() {
         ) : (
           <div className="space-y-6">
             <div className="flex flex-col lg:flex-row gap-6">
-              {/* Left Side: Patient Welcome */}
               <div className="flex-1 space-y-6">
                 <div className="flex items-center gap-4">
                   <div className="h-24 w-24 rounded-3xl overflow-hidden bg-white shadow-md flex items-center justify-center p-1 border">
@@ -151,7 +149,6 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                {/* Assigned Incharge Card (Small Desktop/Mobile layout adjustment) */}
                 <Card className="border-none shadow-sm bg-accent/30 rounded-3xl md:hidden">
                   <CardContent className="p-4 flex items-center gap-4">
                     <div className="h-12 w-12 rounded-2xl bg-white shadow-sm flex items-center justify-center border text-secondary">
@@ -190,11 +187,19 @@ export default function DashboardPage() {
                                 <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded-md font-bold">{med.dosage}</span>
                                 <span>•</span>
                                 <span className="flex items-center gap-1 font-bold text-primary"><Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)</span>
+                                <span>•</span>
+                                <span className="flex items-center gap-1 text-secondary font-bold uppercase text-[10px]">
+                                  <UtensilsCrossed className="h-3 w-3" /> {med.foodInstruction || "after"} food
+                                </span>
                               </p>
                             </div>
-                            <div className="text-right font-bold text-2xl text-primary flex items-center">
-                              <Clock className="h-5 w-5 mr-2 text-secondary" />
-                              {med.scheduledTimes?.[0]}
+                            <div className="flex flex-col items-end">
+                              {med.scheduledTimes?.map((time: string, idx: number) => (
+                                <div key={idx} className="text-right font-bold text-xl text-primary flex items-center">
+                                  <Clock className="h-4 w-4 mr-2 text-secondary" />
+                                  {time}
+                                </div>
+                              ))}
                             </div>
                           </div>
                         ))}
@@ -204,7 +209,6 @@ export default function DashboardPage() {
                 </Card>
               </div>
 
-              {/* Right Side: Assigned Incharge (Desktop sidebar style) */}
               <div className="hidden lg:block w-80 shrink-0">
                 <Card className="border-none shadow-md bg-white rounded-3xl sticky top-24">
                   <CardHeader className="pb-4">
@@ -221,10 +225,6 @@ export default function DashboardPage() {
                       </div>
                       <h4 className="font-bold text-xl text-primary">{assignedIncharge?.name || "Staff Name"}</h4>
                       <p className="text-sm text-secondary font-medium italic">"{assignedIncharge?.email || "Staff Email"}"</p>
-                    </div>
-                    <div className="p-4 bg-muted/10 rounded-xl space-y-1">
-                       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Office Access</p>
-                       <p className="text-xs font-medium text-foreground">Verified Hospital Staff</p>
                     </div>
                   </CardContent>
                 </Card>

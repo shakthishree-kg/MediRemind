@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useCallback } from "react"
 import * as Tone from "tone"
 import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase"
 import { useToast } from "@/hooks/use-toast"
-import { Pill, Hash, BellRing, VolumeX } from "lucide-react"
+import { Pill, Hash, BellRing, VolumeX, UtensilsCrossed } from "lucide-react"
 import { collection, query, where, doc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 
@@ -128,10 +128,14 @@ export function NotificationManager() {
                   <Pill className="h-4 w-4 text-secondary group-hover:scale-110 transition-transform" /> 
                   <span className="truncate">{m.medicineName}</span>
                 </div>
-                <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground font-bold uppercase">
+                <div className="flex flex-wrap items-center gap-2 mt-2 text-[10px] text-muted-foreground font-bold uppercase">
                    <span className="bg-secondary/15 text-secondary px-2 py-0.5 rounded-md border border-secondary/10">{m.dosage}</span>
                    <span className="text-muted-foreground/30">•</span>
                    <span className="flex items-center gap-1 text-primary"><Hash className="h-3 w-3" /> {m.tabletCount} unit(s)</span>
+                   <span className="text-muted-foreground/30">•</span>
+                   <span className="flex items-center gap-1 text-secondary">
+                     <UtensilsCrossed className="h-3 w-3" /> {m.foodInstruction || "after"} food
+                   </span>
                 </div>
               </div>
             ))}
@@ -158,8 +162,8 @@ export function NotificationManager() {
       await Tone.start()
       playNotificationSound()
       const demoMeds = [
-        { medicineName: "Preview Medicine A", dosage: "500mg", tabletCount: 1 },
-        { medicineName: "Preview Medicine B", dosage: "200mg", tabletCount: 2 }
+        { medicineName: "Preview Medicine A", dosage: "500mg", tabletCount: 1, foodInstruction: "before" },
+        { medicineName: "Preview Medicine B", dosage: "200mg", tabletCount: 2, foodInstruction: "after" }
       ]
       showMedicationToast(demoMeds, "NOW (Demo)")
     }

@@ -5,7 +5,7 @@ import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Mail, Phone, ShieldCheck, Loader2, Pill, Clock, Hash, Calendar, MapPin, User as UserIcon, Droplets, HeartPulse } from "lucide-react"
+import { Mail, Phone, ShieldCheck, Loader2, Pill, Clock, Hash, MapPin, User as UserIcon, Droplets, HeartPulse, UtensilsCrossed } from "lucide-react"
 import { doc, collection, query, where } from "firebase/firestore"
 import { useEffect, useState } from "react"
 
@@ -20,22 +20,17 @@ export default function ProfilePage() {
     }
   }, [])
 
-  // Check if current user is a Hospital Incharge (HI)
   const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile, isLoading: isHiLoading } = useDoc(hiRef)
 
-  // Determine target patient ID
   const targetPatientId = user ? (hiProfile ? null : (patientSessionId || user.uid)) : null
 
-  // Fetch patient profile if applicable
   const patientRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
   const { data: patientProfile, isLoading: isPatientLoading } = useDoc(patientRef)
 
-  // Fetch assigned incharge details for patient
   const inchargeRef = useMemoFirebase(() => (patientProfile?.hospitalInchargeId && db) ? doc(db, "hospitalIncharges", patientProfile.hospitalInchargeId) : null, [patientProfile?.hospitalInchargeId, db])
   const { data: assignedIncharge } = useDoc(inchargeRef)
 
-  // Fetch medication schedules for the identified patient
   const medsQuery = useMemoFirebase(() => {
     if (!targetPatientId || hiProfile || !db || !user) return null
     return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
@@ -86,7 +81,6 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="max-w-4xl mx-auto space-y-6 pb-12">
-        {/* Profile Header Card */}
         <Card className="border-none shadow-sm bg-white overflow-hidden rounded-3xl">
           <div className="h-32 bg-primary relative">
             <div className="absolute -bottom-12 left-8 border-4 border-white rounded-full shadow-lg">
@@ -117,7 +111,6 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Detailed Info Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card className="border-none shadow-sm bg-white rounded-3xl">
             <CardHeader>
@@ -190,7 +183,6 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        {/* Assigned Staff Info for Patient */}
         {!isHI && assignedIncharge && (
           <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
             <CardHeader className="bg-secondary/5 border-b border-secondary/10">
@@ -213,15 +205,11 @@ export default function ProfilePage() {
                   <Mail className="h-4 w-4 text-secondary" />
                   <span className="text-sm font-medium">{assignedIncharge.email}</span>
                 </div>
-                <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-secondary/10 text-secondary border border-secondary/20 mt-2">
-                  Verified Incharge
-                </div>
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* Patient-Specific Medications List */}
         {!isHI && (
           <Card className="border-none shadow-md bg-white rounded-3xl overflow-hidden">
             <CardHeader className="bg-accent/30 border-b border-accent">
@@ -250,15 +238,20 @@ export default function ProfilePage() {
                           <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded-md font-bold">{med.dosage}</span>
                           <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {med.tabletCount || 1} units</span>
                           <span>•</span>
-                          <span className="italic">{med.frequency}</span>
+                          <span className="flex items-center gap-1 text-secondary font-bold uppercase text-[10px]">
+                            <UtensilsCrossed className="h-3 w-3" /> {med.foodInstruction || "after"} food
+                          </span>
                         </div>
                       </div>
                       <div className="text-right ml-4">
-                        <div className="flex items-center justify-end text-xl font-bold text-primary whitespace-nowrap">
-                          <Clock className="h-4 w-4 mr-2 text-secondary" />
-                          {med.scheduledTimes?.[0]}
+                        <div className="flex flex-col items-end">
+                          {med.scheduledTimes?.map((time: string, idx: number) => (
+                            <div key={idx} className="flex items-center justify-end text-lg font-bold text-primary whitespace-nowrap">
+                              <Clock className="h-3 w-3 mr-1 text-secondary" />
+                              {time}
+                            </div>
+                          ))}
                         </div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">Dose Time</p>
                       </div>
                     </div>
                   ))}

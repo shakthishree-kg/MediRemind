@@ -149,6 +149,11 @@
             "type": "string"
           }
         },
+        "foodInstruction": {
+          "type": "string",
+          "description": "Instruction relative to meals (e.g., 'before', 'after', 'with').",
+          "enum": ["before", "after", "with", "none"]
+        },
         "frequency": {
           "type": "string",
           "description": "Describes how often the medicine should be taken (e.g., 'daily', 'twice a day', 'every other day', 'as needed')."
@@ -184,6 +189,7 @@
         "dosage",
         "tabletCount",
         "scheduledTimes",
+        "foodInstruction",
         "frequency",
         "startDate",
         "isActive",

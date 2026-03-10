@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemoFirebase, useDoc, useCollection, useFirestore, useUser } from "@/firebase"
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
-import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, Calendar, MapPin, User as UserIcon, Droplets, HeartPulse, Upload, Image as ImageIcon } from "lucide-react"
+import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, MapPin, User as UserIcon, Upload, Image as ImageIcon, X, UtensilsCrossed } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "@/hooks/use-toast"
 
@@ -22,7 +23,13 @@ export default function PatientDetailHI() {
   const router = useRouter()
   
   const [isAdding, setIsAdding] = useState(false)
-  const [newMed, setNewMed] = useState({ name: "", dosage: "", time: "08:00", tabletCount: "1" })
+  const [newMed, setNewMed] = useState({ 
+    name: "", 
+    dosage: "", 
+    times: ["08:00"], 
+    tabletCount: "1",
+    foodInstruction: "after" 
+  })
   
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [editForm, setEditForm] = useState({ 
@@ -120,10 +127,25 @@ export default function PatientDetailHI() {
     }
   }
 
+  const handleAddTimeInput = () => {
+    setNewMed({ ...newMed, times: [...newMed.times, "12:00"] })
+  }
+
+  const handleRemoveTimeInput = (index: number) => {
+    const updatedTimes = newMed.times.filter((_, i) => i !== index)
+    setNewMed({ ...newMed, times: updatedTimes })
+  }
+
+  const handleUpdateTimeValue = (index: number, val: string) => {
+    const updatedTimes = [...newMed.times]
+    updatedTimes[index] = val
+    setNewMed({ ...newMed, times: updatedTimes })
+  }
+
   const handleAddMed = async () => {
     if (!user || !id || !db) return
-    if (!newMed.name || !newMed.dosage || !newMed.tabletCount) {
-      toast({ variant: "destructive", title: "Validation Error", description: "Please fill all required fields." })
+    if (!newMed.name || !newMed.dosage || !newMed.tabletCount || newMed.times.length === 0) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Please fill all required fields and add at least one time." })
       return
     }
 
@@ -134,7 +156,8 @@ export default function PatientDetailHI() {
         medicineName: newMed.name,
         dosage: newMed.dosage,
         tabletCount: Number(newMed.tabletCount),
-        scheduledTimes: [newMed.time],
+        scheduledTimes: newMed.times,
+        foodInstruction: newMed.foodInstruction,
         frequency: "daily",
         startDate: new Date().toISOString().split('T')[0],
         isActive: true,
@@ -142,7 +165,7 @@ export default function PatientDetailHI() {
       })
       toast({ title: "Medication Added" })
       setIsAdding(false)
-      setNewMed({ name: "", dosage: "", time: "08:00", tabletCount: "1" })
+      setNewMed({ name: "", dosage: "", times: ["08:00"], tabletCount: "1", foodInstruction: "after" })
     } catch (e: any) {
       toast({ variant: "destructive", title: "Failed to add", description: e.message })
     }
@@ -303,7 +326,7 @@ export default function PatientDetailHI() {
                 <Plus className="h-5 w-5 mr-2" /> Add Dose
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Schedule New Medication</DialogTitle>
               </DialogHeader>
@@ -335,13 +358,49 @@ export default function PatientDetailHI() {
                     />
                   </div>
                 </div>
+
                 <div className="space-y-2">
-                  <Label>Time</Label>
-                  <Input 
-                    type="time" 
-                    value={newMed.time} 
-                    onChange={e => setNewMed({...newMed, time: e.target.value})} 
-                  />
+                  <Label>Food Instruction</Label>
+                  <Select value={newMed.foodInstruction} onValueChange={(val) => setNewMed({...newMed, foodInstruction: val})}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Instruction" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="before">Before Food</SelectItem>
+                      <SelectItem value="after">After Food</SelectItem>
+                      <SelectItem value="with">With Food</SelectItem>
+                      <SelectItem value="none">None</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label>Scheduled Timings</Label>
+                    <Button variant="ghost" size="sm" onClick={handleAddTimeInput} className="h-7 text-xs font-bold text-secondary">
+                      <Plus className="h-3 w-3 mr-1" /> Add Time
+                    </Button>
+                  </div>
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {newMed.times.map((time, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input 
+                            type="time" 
+                            value={time} 
+                            onChange={e => handleUpdateTimeValue(idx, e.target.value)} 
+                            className="pl-10"
+                          />
+                        </div>
+                        {newMed.times.length > 1 && (
+                          <Button variant="ghost" size="icon" onClick={() => handleRemoveTimeInput(idx)} className="h-10 w-10 text-destructive hover:bg-destructive/10">
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
               <DialogFooter>
@@ -417,18 +476,26 @@ export default function PatientDetailHI() {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-bold text-xl text-primary">{med.medicineName}</h4>
-                  <p className="text-muted-foreground text-sm flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mt-1">
                     <span className="flex items-center gap-1 font-bold text-secondary">
                       <Hash className="h-3 w-3" /> {med.tabletCount || 1} unit(s)
                     </span>
                     <span>•</span>
-                    <span>{med.dosage}</span>
-                  </p>
+                    <span className="font-medium">{med.dosage}</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1 bg-accent px-2 py-0.5 rounded-md text-secondary font-bold text-[10px] uppercase">
+                      <UtensilsCrossed className="h-3 w-3" /> {med.foodInstruction || "after"} food
+                    </span>
+                  </div>
                 </div>
                 <div className="flex items-center gap-6">
-                  <div className="flex items-center text-2xl font-bold text-primary">
-                    <Clock className="h-5 w-5 mr-2 text-secondary" />
-                    {med.scheduledTimes[0]}
+                  <div className="flex flex-col items-end gap-1">
+                    {med.scheduledTimes?.map((time: string, idx: number) => (
+                      <div key={idx} className="flex items-center text-lg font-bold text-primary">
+                        <Clock className="h-4 w-4 mr-2 text-secondary" />
+                        {time}
+                      </div>
+                    ))}
                   </div>
                   <Button 
                     variant="ghost" 
