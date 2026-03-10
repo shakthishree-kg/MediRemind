@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase"
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import { Pill, LayoutDashboard, User, BrainCircuit, LogOut, Loader2, Sun, Moon, Users, Clock as ClockIcon } from "lucide-react"
+import { Pill, LayoutDashboard, User, LogOut, Loader2, Sun, Moon, Users, Clock as ClockIcon } from "lucide-react"
 import { NotificationManager } from "@/components/NotificationManager"
 import { doc } from "firebase/firestore"
 import Link from "next/link"
@@ -80,7 +80,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname === "/dashboard"} tooltip="Dashboard"><Link href="/dashboard" className="flex items-center gap-3"><LayoutDashboard className="h-5 w-5" /><span className="font-medium">Dashboard</span></Link></SidebarMenuButton></SidebarMenuItem>
             {hiProfile && <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname === "/staff"} tooltip="Staff Directory"><Link href="/staff" className="flex items-center gap-3"><Users className="h-5 w-5" /><span className="font-medium">Staff Directory</span></Link></SidebarMenuButton></SidebarMenuItem>}
             <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname === "/profile"} tooltip="Profile"><Link href="/profile" className="flex items-center gap-3"><User className="h-5 w-5" /><span className="font-medium">Profile</span></Link></SidebarMenuButton></SidebarMenuItem>
-            <SidebarMenuItem><SidebarMenuButton asChild isActive={pathname === "/ai-assistant"} tooltip="AI Assistant"><Link href="/ai-assistant" className="flex items-center gap-3"><BrainCircuit className="h-5 w-5" /><span className="font-medium">Drug Info (AI)</span></Link></SidebarMenuButton></SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
         <div className="mt-auto p-4 space-y-2">
