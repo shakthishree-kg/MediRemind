@@ -25,7 +25,8 @@ service cloud.firestore {
       allow list: if isHospitalIncharge();
       allow create: if isOwner(hospitalInchargeId);
       allow update: if isOwner(hospitalInchargeId);
-      allow delete: if isOwner(hospitalInchargeId);
+      // Allow any staff member to manage the directory list
+      allow delete: if isHospitalIncharge();
     }
 
     match /patients/{patientId} {
