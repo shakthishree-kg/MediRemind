@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { BrainCircuit, Search, Loader2, Info, Sparkles } from "lucide-react"
 
-const SAMPLES = ["Ibuprofen", "Metformin", "Atorvastatin", "Amlodipine", "Levothyroxine"]
+const SAMPLES = ["Dolo 650", "Ibuprofen", "Metformin", "Atorvastatin", "Amlodipine"]
 
 export default function AIAssistantPage() {
   const [query, setQuery] = useState("")
@@ -127,7 +127,7 @@ export default function AIAssistantPage() {
               </div>
               <div className="space-y-1">
                 <h4 className="font-bold text-primary">Concise Answers</h4>
-                <p className="text-sm text-muted-foreground">Get 2-3 sentence summaries focusing on purpose and common uses.</p>
+                <p className="text-sm text-muted-foreground">Get 2-4 sentence summaries focusing on purpose and common uses.</p>
               </div>
             </div>
             <div className="p-5 bg-white rounded-3xl border border-muted shadow-sm flex items-start gap-4">
@@ -136,7 +136,7 @@ export default function AIAssistantPage() {
               </div>
               <div className="space-y-1">
                 <h4 className="font-bold text-primary">Smart Search</h4>
-                <p className="text-sm text-muted-foreground">Works best with generic names or common brand names.</p>
+                <p className="text-sm text-muted-foreground">Works with generic names and common brand names like Dolo 650.</p>
               </div>
             </div>
           </div>

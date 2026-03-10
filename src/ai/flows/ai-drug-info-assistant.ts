@@ -13,7 +13,7 @@ import {z} from 'genkit';
 const AIDrugInfoAssistantInputSchema = z.object({
   medicineName: z
     .string()
-    .describe('The name of the medicine to get information about.'),
+    .describe('The name of the medicine (generic or brand) to get information about.'),
 });
 export type AIDrugInfoAssistantInput = z.infer<
   typeof AIDrugInfoAssistantInputSchema
@@ -43,9 +43,10 @@ Your task is to provide brief, general factual information about the medication:
 Guidelines:
 1. Be concise. The response MUST be between 2 and 4 sentences.
 2. Focus on the primary medical purpose of the drug and what it is commonly used to treat.
-3. Mention the class of drug if applicable (e.g., "It is a statin used to lower cholesterol").
-4. Maintain a neutral, factual, and informative tone.
-5. If you do not recognize the medicine name, politely state that you could not find verified information for that specific name.
+3. Handle both generic names and common brand names (e.g., Dolo 650, Tylenol, Advil). If a brand name is provided, identify the generic active ingredient (e.g., Paracetamol for Dolo 650) and explain its use.
+4. Mention the class of drug if applicable (e.g., "It is an analgesic and antipyretic used to relieve pain and reduce fever").
+5. Maintain a neutral, factual, and informative tone.
+6. If you do not recognize the medicine name after trying to identify its generic form, politely state that you could not find verified information.
 
 Medicine Name: {{{medicineName}}}`,
 });
@@ -57,10 +58,15 @@ const aiDrugInfoAssistantFlow = ai.defineFlow(
     outputSchema: AIDrugInfoAssistantOutputSchema,
   },
   async (input) => {
-    const {output} = await aiDrugInfoAssistantPrompt(input);
-    if (!output || !output.info) {
-      return { info: "I'm sorry, I couldn't find specific information for that medicine. Please check the spelling or consult a healthcare professional." };
+    try {
+      const {output} = await aiDrugInfoAssistantPrompt(input);
+      if (!output || !output.info) {
+        return { info: "I'm sorry, I couldn't find specific information for that medicine. Please check the spelling or consult a healthcare professional." };
+      }
+      return output;
+    } catch (e) {
+      console.error("AI Flow Execution Error:", e);
+      return { info: "I'm sorry, I encountered an error while retrieving medical information. Please try again later." };
     }
-    return output;
   }
 );
