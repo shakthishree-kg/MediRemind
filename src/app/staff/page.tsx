@@ -4,10 +4,8 @@ import { useMemoFirebase, useCollection, useFirestore, useUser, useDoc } from "@
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { collection, doc, deleteDoc } from "firebase/firestore"
-import { Users, Mail, Calendar, Loader2, ShieldCheck, Trash2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { toast } from "@/hooks/use-toast"
+import { collection, doc } from "firebase/firestore"
+import { Users, Mail, Calendar, Loader2, ShieldCheck } from "lucide-react"
 
 export default function StaffDirectoryPage() {
   const { user } = useUser()
@@ -22,32 +20,6 @@ export default function StaffDirectoryPage() {
   }, [user, hiProfile, db])
 
   const { data: staffList, isLoading: isStaffLoading } = useCollection(staffQuery)
-
-  const handleDeleteStaff = async (staffId: string) => {
-    if (!db) return
-    if (staffId === user?.uid) {
-      toast({ 
-        variant: "destructive", 
-        title: "Action Denied", 
-        description: "You cannot delete your own profile from the directory here." 
-      })
-      return
-    }
-    
-    try {
-      await deleteDoc(doc(db, "hospitalIncharges", staffId))
-      toast({ 
-        title: "Staff Removed", 
-        description: "The staff member has been removed from the directory." 
-      })
-    } catch (e: any) {
-      toast({ 
-        variant: "destructive", 
-        title: "Error", 
-        description: e.message 
-      })
-    }
-  }
 
   if (isHiLoading || isStaffLoading) {
     return (
@@ -84,7 +56,7 @@ export default function StaffDirectoryPage() {
                   <TableHead className="w-[300px]">Name</TableHead>
                   <TableHead>Email Address</TableHead>
                   <TableHead>Registered Date</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -115,16 +87,6 @@ export default function StaffDirectoryPage() {
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20">
                           <ShieldCheck className="h-3 w-3 mr-1" /> Active
                         </span>
-                        {staff.id !== user?.uid && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100"
-                            onClick={() => handleDeleteStaff(staff.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
                        </div>
                     </TableCell>
                   </TableRow>
