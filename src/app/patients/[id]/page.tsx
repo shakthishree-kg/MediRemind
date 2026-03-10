@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
-import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, Calendar, MapPin, User as UserIcon, Droplets } from "lucide-react"
+import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, Calendar, MapPin, User as UserIcon, Droplets, HeartPulse } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "@/hooks/use-toast"
 
@@ -33,7 +33,8 @@ export default function PatientDetailHI() {
     dateOfBirth: "",
     address: "",
     guardianName: "",
-    bloodGroup: ""
+    bloodGroup: "",
+    patientType: ""
   })
 
   const patientRef = useMemoFirebase(() => (id && user && db) ? doc(db, "patients", id as string) : null, [id, user, db])
@@ -48,7 +49,8 @@ export default function PatientDetailHI() {
         dateOfBirth: patient.dateOfBirth || "",
         address: patient.address || "",
         guardianName: patient.guardianName || "",
-        bloodGroup: patient.bloodGroup || ""
+        bloodGroup: patient.bloodGroup || "",
+        patientType: patient.patientType || "Outpatient"
       })
     }
   }, [patient])
@@ -58,6 +60,18 @@ export default function PatientDetailHI() {
     return query(collection(db, "medicineSchedules"), where("patientId", "==", id))
   }, [id, db, user])
   const { data: meds } = useCollection(medsQuery)
+
+  const calculateAge = (dob: string) => {
+    if (!dob) return "N/A"
+    const birthDate = new Date(dob)
+    const today = new Date()
+    let age = today.getFullYear() - birthDate.getFullYear()
+    const m = today.getMonth() - birthDate.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--
+    }
+    return age
+  }
 
   const handleUpdateProfile = async () => {
     if (!patientRef || !editForm.name) return
@@ -69,7 +83,8 @@ export default function PatientDetailHI() {
         dateOfBirth: editForm.dateOfBirth,
         address: editForm.address,
         guardianName: editForm.guardianName,
-        bloodGroup: editForm.bloodGroup
+        bloodGroup: editForm.bloodGroup,
+        patientType: editForm.patientType
       })
       toast({ title: "Profile Updated" })
       setIsEditingProfile(false)
@@ -137,7 +152,10 @@ export default function PatientDetailHI() {
             </div>
             <div>
               <h1 className="text-3xl font-headline font-bold text-primary">{patient.name}</h1>
-              <p className="text-muted-foreground font-mono text-sm">Access ID: {patient.id}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground font-mono text-sm">Access ID: {patient.id}</span>
+                <span className="bg-secondary/10 text-secondary px-2 py-0.5 rounded text-xs font-bold">{patient.patientType || "Outpatient"}</span>
+              </div>
             </div>
             <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
               <DialogTrigger asChild>
@@ -156,6 +174,22 @@ export default function PatientDetailHI() {
                       value={editForm.name} 
                       onChange={e => setEditForm({...editForm, name: e.target.value})} 
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Patient Category</Label>
+                    <Select value={editForm.patientType} onValueChange={(val) => setEditForm({...editForm, patientType: val})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Inpatient">Inpatient</SelectItem>
+                        <SelectItem value="Outpatient">Outpatient</SelectItem>
+                        <SelectItem value="Emergency">Emergency</SelectItem>
+                        <SelectItem value="Chronic Care">Chronic Care</SelectItem>
+                        <SelectItem value="Pediatric">Pediatric</SelectItem>
+                        <SelectItem value="Geriatric">Geriatric</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label>Phone Number</Label>
@@ -205,12 +239,17 @@ export default function PatientDetailHI() {
                     />
                   </div>
                   <div className="space-y-2 col-span-full">
-                    <Label>Profile Picture URL</Label>
+                    <Label>Profile Picture URL (PNG/JPG Support)</Label>
                     <Input 
                       value={editForm.pictureUrl} 
                       onChange={e => setEditForm({...editForm, pictureUrl: e.target.value})} 
                       placeholder="https://..."
                     />
+                    {editForm.pictureUrl && (
+                      <div className="mt-2 h-20 w-20 rounded-lg overflow-hidden border">
+                         <img src={editForm.pictureUrl} alt="Preview" className="h-full w-full object-cover" />
+                      </div>
+                    )}
                   </div>
                 </div>
                 <DialogFooter>
@@ -286,8 +325,12 @@ export default function PatientDetailHI() {
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex justify-between text-sm py-1 border-b">
-                <span className="text-muted-foreground">DOB</span>
-                <span className="font-medium">{patient.dateOfBirth || "N/A"}</span>
+                <span className="text-muted-foreground">Category</span>
+                <span className="font-bold text-primary">{patient.patientType || "Outpatient"}</span>
+              </div>
+              <div className="flex justify-between text-sm py-1 border-b">
+                <span className="text-muted-foreground">DOB / Age</span>
+                <span className="font-medium">{patient.dateOfBirth || "N/A"} ({calculateAge(patient.dateOfBirth)} yrs)</span>
               </div>
               <div className="flex justify-between text-sm py-1 border-b">
                 <span className="text-muted-foreground">Blood Group</span>

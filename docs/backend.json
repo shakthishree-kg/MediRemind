@@ -77,6 +77,11 @@
           "type": "string",
           "description": "The blood group of the patient (e.g., A+, O-)."
         },
+        "patientType": {
+          "type": "string",
+          "description": "The category of the patient (e.g., Inpatient, Outpatient, Emergency).",
+          "enum": ["Inpatient", "Outpatient", "Emergency", "Chronic Care", "Pediatric", "Geriatric"]
+        },
         "emergencyContactName": {
           "type": "string",
           "description": "The name of an emergency contact person for the patient."

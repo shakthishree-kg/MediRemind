@@ -29,6 +29,7 @@ export default function AddPatientPage() {
     address: "",
     guardianName: "",
     bloodGroup: "",
+    patientType: "Outpatient",
     pictureUrl: ""
   })
 
@@ -59,6 +60,7 @@ export default function AddPatientPage() {
         address: formData.address.trim(),
         guardianName: formData.guardianName.trim(),
         bloodGroup: formData.bloodGroup,
+        patientType: formData.patientType,
         pictureUrl: formData.pictureUrl.trim() || `https://picsum.photos/seed/${formData.id}/200`,
         hospitalInchargeId: user.uid,
         dateRegistered: new Date().toISOString()
@@ -117,6 +119,40 @@ export default function AddPatientPage() {
                   />
                 </div>
                 <div className="space-y-2">
+                  <Label htmlFor="patient-type">Patient Category</Label>
+                  <Select value={formData.patientType} onValueChange={(val) => setFormData({...formData, patientType: val})}>
+                    <SelectTrigger className="h-12 bg-muted/20">
+                      <SelectValue placeholder="Select Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Inpatient">Inpatient</SelectItem>
+                      <SelectItem value="Outpatient">Outpatient</SelectItem>
+                      <SelectItem value="Emergency">Emergency</SelectItem>
+                      <SelectItem value="Chronic Care">Chronic Care</SelectItem>
+                      <SelectItem value="Pediatric">Pediatric</SelectItem>
+                      <SelectItem value="Geriatric">Geriatric</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-blood">Blood Group</Label>
+                  <Select onValueChange={(val) => setFormData({...formData, bloodGroup: val})}>
+                    <SelectTrigger className="h-12 bg-muted/20">
+                      <SelectValue placeholder="Select Blood Group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="A+">A+</SelectItem>
+                      <SelectItem value="A-">A-</SelectItem>
+                      <SelectItem value="B+">B+</SelectItem>
+                      <SelectItem value="B-">B-</SelectItem>
+                      <SelectItem value="O+">O+</SelectItem>
+                      <SelectItem value="O-">O-</SelectItem>
+                      <SelectItem value="AB+">AB+</SelectItem>
+                      <SelectItem value="AB-">AB-</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="patient-phone">Phone Number</Label>
                   <Input
                     id="patient-phone"
@@ -146,24 +182,6 @@ export default function AddPatientPage() {
                     className="h-12 bg-muted/20"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="patient-blood">Blood Group</Label>
-                  <Select onValueChange={(val) => setFormData({...formData, bloodGroup: val})}>
-                    <SelectTrigger className="h-12 bg-muted/20">
-                      <SelectValue placeholder="Select Blood Group" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="A+">A+</SelectItem>
-                      <SelectItem value="A-">A-</SelectItem>
-                      <SelectItem value="B+">B+</SelectItem>
-                      <SelectItem value="B-">B-</SelectItem>
-                      <SelectItem value="O+">O+</SelectItem>
-                      <SelectItem value="O-">O-</SelectItem>
-                      <SelectItem value="AB+">AB+</SelectItem>
-                      <SelectItem value="AB-">AB-</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
                 <div className="col-span-full space-y-2">
                   <Label htmlFor="patient-address">Residential Address</Label>
                   <Textarea
@@ -175,7 +193,7 @@ export default function AddPatientPage() {
                   />
                 </div>
                 <div className="col-span-full space-y-2">
-                  <Label htmlFor="patient-pic">Profile Picture URL (Optional)</Label>
+                  <Label htmlFor="patient-pic">Profile Picture URL (Optional, PNG/JPG)</Label>
                   <Input
                     id="patient-pic"
                     placeholder="https://images.unsplash.com/..."

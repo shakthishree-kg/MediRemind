@@ -5,7 +5,7 @@ import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Mail, Phone, ShieldCheck, Loader2, Pill, Clock, Hash, Calendar, MapPin, User as UserIcon, Droplets } from "lucide-react"
+import { Mail, Phone, ShieldCheck, Loader2, Pill, Clock, Hash, Calendar, MapPin, User as UserIcon, Droplets, HeartPulse } from "lucide-react"
 import { doc, collection, query, where } from "firebase/firestore"
 import { useEffect, useState } from "react"
 
@@ -37,6 +37,18 @@ export default function ProfilePage() {
     return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
   }, [targetPatientId, hiProfile, db, user])
   const { data: meds } = useCollection(medsQuery)
+
+  const calculateAge = (dob: string) => {
+    if (!dob) return "N/A"
+    const birthDate = new Date(dob)
+    const today = new Date()
+    let age = today.getFullYear() - birthDate.getFullYear()
+    const m = today.getMonth() - birthDate.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--
+    }
+    return age
+  }
 
   if (isUserLoading || isHiLoading || isPatientLoading) {
     return (
@@ -84,16 +96,16 @@ export default function ProfilePage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-headline font-bold text-primary">{profileData.name}</h1>
-                <p className="text-muted-foreground flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2 mt-1">
                    <ShieldCheck className="h-4 w-4 text-secondary" /> 
-                   <span className="font-semibold">{isHI ? "Hospital Staff" : "Patient"}</span>
+                   <span className="font-semibold text-sm">{isHI ? "Hospital Staff" : (patientProfile?.patientType || "Patient")}</span>
                    <span className="text-muted-foreground/30">|</span>
-                   <span className="font-mono text-sm">ID: {isHI ? (user?.uid.slice(0, 8)) : (patientProfile?.id)}</span>
-                </p>
+                   <span className="font-mono text-xs">ID: {isHI ? (user?.uid.slice(0, 8)) : (patientProfile?.id)}</span>
+                </div>
               </div>
               {!isHI && (
                 <div className="flex items-center gap-2 bg-accent px-4 py-2 rounded-2xl border border-secondary/20">
-                  <div className="h-2 w-2 rounded-full bg-secondary animate-pulse" />
+                  <HeartPulse className="h-4 w-4 text-secondary animate-pulse" />
                   <span className="text-sm font-bold text-secondary-foreground">Active Care Plan</span>
                 </div>
               )}
@@ -114,8 +126,12 @@ export default function ProfilePage() {
               {!isHI && (
                 <>
                   <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
-                    <span className="text-sm text-muted-foreground">Date of Birth</span>
-                    <span className="font-medium text-primary">{patientProfile?.dateOfBirth || "N/A"}</span>
+                    <span className="text-sm text-muted-foreground">Category</span>
+                    <span className="font-bold text-primary">{patientProfile?.patientType || "Outpatient"}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
+                    <span className="text-sm text-muted-foreground">Age / DOB</span>
+                    <span className="font-medium text-primary">{calculateAge(patientProfile?.dateOfBirth || "")} yrs ({patientProfile?.dateOfBirth || "N/A"})</span>
                   </div>
                   <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
                     <span className="text-sm text-muted-foreground">Blood Group</span>
