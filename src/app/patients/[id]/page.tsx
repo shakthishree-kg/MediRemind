@@ -30,6 +30,9 @@ export default function PatientDetailHI() {
     tabletCount: "1",
     foodInstruction: "after" 
   })
+
+  const [isEditingMed, setIsEditingMed] = useState(false)
+  const [medToEdit, setMedToEdit] = useState<any>(null)
   
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [editForm, setEditForm] = useState({ 
@@ -127,19 +130,34 @@ export default function PatientDetailHI() {
     }
   }
 
-  const handleAddTimeInput = () => {
-    setNewMed({ ...newMed, times: [...newMed.times, "12:00"] })
+  const handleAddTimeInput = (isEdit = false) => {
+    if (isEdit) {
+      setMedToEdit({ ...medToEdit, scheduledTimes: [...medToEdit.scheduledTimes, "12:00"] })
+    } else {
+      setNewMed({ ...newMed, times: [...newMed.times, "12:00"] })
+    }
   }
 
-  const handleRemoveTimeInput = (index: number) => {
-    const updatedTimes = newMed.times.filter((_, i) => i !== index)
-    setNewMed({ ...newMed, times: updatedTimes })
+  const handleRemoveTimeInput = (index: number, isEdit = false) => {
+    if (isEdit) {
+      const updatedTimes = medToEdit.scheduledTimes.filter((_: any, i: number) => i !== index)
+      setMedToEdit({ ...medToEdit, scheduledTimes: updatedTimes })
+    } else {
+      const updatedTimes = newMed.times.filter((_, i) => i !== index)
+      setNewMed({ ...newMed, times: updatedTimes })
+    }
   }
 
-  const handleUpdateTimeValue = (index: number, val: string) => {
-    const updatedTimes = [...newMed.times]
-    updatedTimes[index] = val
-    setNewMed({ ...newMed, times: updatedTimes })
+  const handleUpdateTimeValue = (index: number, val: string, isEdit = false) => {
+    if (isEdit) {
+      const updatedTimes = [...medToEdit.scheduledTimes]
+      updatedTimes[index] = val
+      setMedToEdit({ ...medToEdit, scheduledTimes: updatedTimes })
+    } else {
+      const updatedTimes = [...newMed.times]
+      updatedTimes[index] = val
+      setNewMed({ ...newMed, times: updatedTimes })
+    }
   }
 
   const handleAddMed = async () => {
@@ -171,6 +189,31 @@ export default function PatientDetailHI() {
     }
   }
 
+  const handleUpdateMed = async () => {
+    if (!db || !medToEdit) return
+    if (!medToEdit.medicineName || !medToEdit.dosage || !medToEdit.tabletCount || medToEdit.scheduledTimes.length === 0) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Please fill all required fields." })
+      return
+    }
+
+    try {
+      const medRef = doc(db, "medicineSchedules", medToEdit.id)
+      await updateDoc(medRef, {
+        medicineName: medToEdit.medicineName,
+        dosage: medToEdit.dosage,
+        tabletCount: Number(medToEdit.tabletCount),
+        scheduledTimes: medToEdit.scheduledTimes,
+        foodInstruction: medToEdit.foodInstruction,
+        lastModifiedDate: new Date().toISOString()
+      })
+      toast({ title: "Medication Updated" })
+      setIsEditingMed(false)
+      setMedToEdit(null)
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Update Failed", description: e.message })
+    }
+  }
+
   const handleDeleteMed = async (medId: string) => {
     if (!db) return
     try {
@@ -179,6 +222,11 @@ export default function PatientDetailHI() {
     } catch (e: any) {
       toast({ variant: "destructive", title: "Failed to remove", description: e.message })
     }
+  }
+
+  const openEditMed = (med: any) => {
+    setMedToEdit({ ...med })
+    setIsEditingMed(true)
   }
 
   if (isPatientLoading) return <AppLayout><Loader2 className="animate-spin mx-auto mt-20" /></AppLayout>
@@ -377,7 +425,7 @@ export default function PatientDetailHI() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label>Scheduled Timings</Label>
-                    <Button variant="ghost" size="sm" onClick={handleAddTimeInput} className="h-7 text-xs font-bold text-secondary">
+                    <Button variant="ghost" size="sm" onClick={() => handleAddTimeInput(false)} className="h-7 text-xs font-bold text-secondary">
                       <Plus className="h-3 w-3 mr-1" /> Add Time
                     </Button>
                   </div>
@@ -389,12 +437,12 @@ export default function PatientDetailHI() {
                           <Input 
                             type="time" 
                             value={time} 
-                            onChange={e => handleUpdateTimeValue(idx, e.target.value)} 
+                            onChange={e => handleUpdateTimeValue(idx, e.target.value, false)} 
                             className="pl-10"
                           />
                         </div>
                         {newMed.times.length > 1 && (
-                          <Button variant="ghost" size="icon" onClick={() => handleRemoveTimeInput(idx)} className="h-10 w-10 text-destructive hover:bg-destructive/10">
+                          <Button variant="ghost" size="icon" onClick={() => handleRemoveTimeInput(idx, false)} className="h-10 w-10 text-destructive hover:bg-destructive/10">
                             <X className="h-4 w-4" />
                           </Button>
                         )}
@@ -410,6 +458,90 @@ export default function PatientDetailHI() {
             </DialogContent>
           </Dialog>
         </div>
+
+        {/* Edit Medication Dialog */}
+        <Dialog open={isEditingMed} onOpenChange={setIsEditingMed}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit Medication Schedule</DialogTitle>
+            </DialogHeader>
+            {medToEdit && (
+              <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                  <Label>Medicine Name</Label>
+                  <Input 
+                    value={medToEdit.medicineName} 
+                    onChange={e => setMedToEdit({...medToEdit, medicineName: e.target.value})} 
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Dosage</Label>
+                    <Input 
+                      value={medToEdit.dosage} 
+                      onChange={e => setMedToEdit({...medToEdit, dosage: e.target.value})} 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Units / Dose</Label>
+                    <Input 
+                      type="number"
+                      min="1"
+                      value={medToEdit.tabletCount} 
+                      onChange={e => setMedToEdit({...medToEdit, tabletCount: e.target.value})} 
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Food Instruction</Label>
+                  <Select value={medToEdit.foodInstruction} onValueChange={(val) => setMedToEdit({...medToEdit, foodInstruction: val})}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Instruction" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="before">Before Food</SelectItem>
+                      <SelectItem value="after">After Food</SelectItem>
+                      <SelectItem value="with">With Food</SelectItem>
+                      <SelectItem value="none">None</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label>Scheduled Timings</Label>
+                    <Button variant="ghost" size="sm" onClick={() => handleAddTimeInput(true)} className="h-7 text-xs font-bold text-secondary">
+                      <Plus className="h-3 w-3 mr-1" /> Add Time
+                    </Button>
+                  </div>
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {medToEdit.scheduledTimes.map((time: string, idx: number) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input 
+                            type="time" 
+                            value={time} 
+                            onChange={e => handleUpdateTimeValue(idx, e.target.value, true)} 
+                            className="pl-10"
+                          />
+                        </div>
+                        {medToEdit.scheduledTimes.length > 1 && (
+                          <Button variant="ghost" size="icon" onClick={() => handleRemoveTimeInput(idx, true)} className="h-10 w-10 text-destructive hover:bg-destructive/10">
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsEditingMed(false)}>Cancel</Button>
+              <Button onClick={handleUpdateMed} className="bg-primary">Update Schedule</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Patient Info Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -488,8 +620,8 @@ export default function PatientDetailHI() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-6">
-                  <div className="flex flex-col items-end gap-1">
+                <div className="flex items-center gap-4">
+                  <div className="flex flex-col items-end gap-1 mr-4">
                     {med.scheduledTimes?.map((time: string, idx: number) => (
                       <div key={idx} className="flex items-center text-lg font-bold text-primary">
                         <Clock className="h-4 w-4 mr-2 text-secondary" />
@@ -497,14 +629,24 @@ export default function PatientDetailHI() {
                       </div>
                     ))}
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10 transition-opacity"
-                    onClick={() => handleDeleteMed(med.id)}
-                  >
-                    <Trash2 className="h-5 w-5" />
-                  </Button>
+                  <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="text-secondary hover:bg-secondary/10"
+                      onClick={() => openEditMed(med)}
+                    >
+                      <Edit3 className="h-5 w-5" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="text-destructive hover:bg-destructive/10"
+                      onClick={() => handleDeleteMed(med.id)}
+                    >
+                      <Trash2 className="h-5 w-5" />
+                    </Button>
+                  </div>
                 </div>
               </Card>
             ))
