@@ -31,6 +31,10 @@ export default function ProfilePage() {
   const patientRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
   const { data: patientProfile, isLoading: isPatientLoading } = useDoc(patientRef)
 
+  // Fetch assigned incharge details for patient
+  const inchargeRef = useMemoFirebase(() => (patientProfile?.hospitalInchargeId && db) ? doc(db, "hospitalIncharges", patientProfile.hospitalInchargeId) : null, [patientProfile?.hospitalInchargeId, db])
+  const { data: assignedIncharge } = useDoc(inchargeRef)
+
   // Fetch medication schedules for the identified patient
   const medsQuery = useMemoFirebase(() => {
     if (!targetPatientId || hiProfile || !db || !user) return null
@@ -185,6 +189,37 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Assigned Staff Info for Patient */}
+        {!isHI && assignedIncharge && (
+          <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
+            <CardHeader className="bg-secondary/5 border-b border-secondary/10">
+              <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
+                <ShieldCheck className="h-6 w-6 text-secondary" />
+                Assigned Hospital Incharge
+              </CardTitle>
+              <CardDescription>Your records and medication schedules are managed by this staff member.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-6 flex items-center gap-6">
+              <Avatar className="h-20 w-20 border-2 border-secondary shadow-sm">
+                <AvatarImage src={`https://picsum.photos/seed/${assignedIncharge.id}/200`} />
+                <AvatarFallback className="bg-secondary/20 text-secondary text-2xl font-bold">
+                  {assignedIncharge.name.charAt(0)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="space-y-1">
+                <h4 className="text-2xl font-bold text-primary">{assignedIncharge.name}</h4>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Mail className="h-4 w-4 text-secondary" />
+                  <span className="text-sm font-medium">{assignedIncharge.email}</span>
+                </div>
+                <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-secondary/10 text-secondary border border-secondary/20 mt-2">
+                  Verified Incharge
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Patient-Specific Medications List */}
         {!isHI && (
