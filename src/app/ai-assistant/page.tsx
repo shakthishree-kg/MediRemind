@@ -18,7 +18,8 @@ export default function AIAssistantPage() {
 
   const handleSearch = async (e?: React.FormEvent, sampleQuery?: string) => {
     if (e) e.preventDefault()
-    const medicineToSearch = sampleQuery || query
+    // Clean the input to remove any trailing characters or quotes
+    const medicineToSearch = (sampleQuery || query).trim().replace(/['"]+$/g, '')
     if (!medicineToSearch) return
     
     setLoading(true)

@@ -57,7 +57,7 @@ const aiDrugInfoAssistantPrompt = ai.definePrompt({
   },
   prompt: `You are a pharmacological encyclopedia system. 
 
-Your task is to provide a brief, factual, and objective 2-3 sentence summary of the chemical compound or pharmaceutical entry: "{{{medicineName}}}".
+Your task is to provide a brief, factual, and objective 2-3 sentence summary of the chemical compound or pharmaceutical entry: "{{medicineName}}".
 
 Guidelines:
 1. Identify the drug class (e.g., NSAID, Biguanide, etc.) and its primary pharmacological action.
@@ -66,7 +66,7 @@ Guidelines:
 4. Do NOT provide medical advice, diagnosis, or specific dosage instructions.
 5. If the input is not a recognized pharmaceutical entry, return "Data not available in the pharmacological database for this entry."
 
-Entry: {{{medicineName}}}`,
+Entry: {{medicineName}}`,
 });
 
 export async function getDrugInformation(
