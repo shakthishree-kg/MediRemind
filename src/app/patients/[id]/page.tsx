@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemoFirebase, useDoc, useCollection, useFirestore, useUser } from "@/firebase"
@@ -8,8 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
-import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash } from "lucide-react"
+import { Pill, Clock, Plus, Trash2, Loader2, ArrowLeft, UserCircle, Edit3, Hash, Phone, Calendar, MapPin, User as UserIcon, Droplets } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "@/hooks/use-toast"
 
@@ -23,14 +26,30 @@ export default function PatientDetailHI() {
   const [newMed, setNewMed] = useState({ name: "", dosage: "", time: "08:00", tabletCount: "1" })
   
   const [isEditingProfile, setIsEditingProfile] = useState(false)
-  const [editForm, setEditForm] = useState({ name: "", pictureUrl: "" })
+  const [editForm, setEditForm] = useState({ 
+    name: "", 
+    pictureUrl: "",
+    contactNumber: "",
+    dateOfBirth: "",
+    address: "",
+    guardianName: "",
+    bloodGroup: ""
+  })
 
   const patientRef = useMemoFirebase(() => (id && user && db) ? doc(db, "patients", id as string) : null, [id, user, db])
   const { data: patient, isLoading: isPatientLoading } = useDoc(patientRef)
 
   useEffect(() => {
     if (patient) {
-      setEditForm({ name: patient.name, pictureUrl: patient.pictureUrl || "" })
+      setEditForm({ 
+        name: patient.name, 
+        pictureUrl: patient.pictureUrl || "",
+        contactNumber: patient.contactNumber || "",
+        dateOfBirth: patient.dateOfBirth || "",
+        address: patient.address || "",
+        guardianName: patient.guardianName || "",
+        bloodGroup: patient.bloodGroup || ""
+      })
     }
   }, [patient])
 
@@ -45,7 +64,12 @@ export default function PatientDetailHI() {
     try {
       await updateDoc(patientRef, {
         name: editForm.name,
-        pictureUrl: editForm.pictureUrl
+        pictureUrl: editForm.pictureUrl,
+        contactNumber: editForm.contactNumber,
+        dateOfBirth: editForm.dateOfBirth,
+        address: editForm.address,
+        guardianName: editForm.guardianName,
+        bloodGroup: editForm.bloodGroup
       })
       toast({ title: "Profile Updated" })
       setIsEditingProfile(false)
@@ -97,7 +121,7 @@ export default function PatientDetailHI() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 pb-12">
         <Button variant="ghost" onClick={() => router.push("/dashboard")} className="mb-2">
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Dashboard
         </Button>
@@ -121,11 +145,11 @@ export default function PatientDetailHI() {
                   <Edit3 className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Edit Patient Details</DialogTitle>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
                   <div className="space-y-2">
                     <Label>Full Name</Label>
                     <Input 
@@ -134,6 +158,53 @@ export default function PatientDetailHI() {
                     />
                   </div>
                   <div className="space-y-2">
+                    <Label>Phone Number</Label>
+                    <Input 
+                      value={editForm.contactNumber} 
+                      onChange={e => setEditForm({...editForm, contactNumber: e.target.value})} 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date of Birth</Label>
+                    <Input 
+                      type="date"
+                      value={editForm.dateOfBirth} 
+                      onChange={e => setEditForm({...editForm, dateOfBirth: e.target.value})} 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Guardian Name</Label>
+                    <Input 
+                      value={editForm.guardianName} 
+                      onChange={e => setEditForm({...editForm, guardianName: e.target.value})} 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Blood Group</Label>
+                    <Select value={editForm.bloodGroup} onValueChange={(val) => setEditForm({...editForm, bloodGroup: val})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="A+">A+</SelectItem>
+                        <SelectItem value="A-">A-</SelectItem>
+                        <SelectItem value="B+">B+</SelectItem>
+                        <SelectItem value="B-">B-</SelectItem>
+                        <SelectItem value="O+">O+</SelectItem>
+                        <SelectItem value="O-">O-</SelectItem>
+                        <SelectItem value="AB+">AB+</SelectItem>
+                        <SelectItem value="AB-">AB-</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2 col-span-full">
+                    <Label>Residential Address</Label>
+                    <Textarea 
+                      value={editForm.address} 
+                      onChange={e => setEditForm({...editForm, address: e.target.value})} 
+                    />
+                  </div>
+                  <div className="space-y-2 col-span-full">
                     <Label>Profile Picture URL</Label>
                     <Input 
                       value={editForm.pictureUrl} 
@@ -205,7 +276,51 @@ export default function PatientDetailHI() {
           </Dialog>
         </div>
 
-        <div className="grid gap-4">
+        {/* Patient Info Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="border-none shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2 text-primary">
+                <UserIcon className="h-5 w-5 text-secondary" /> Personal Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between text-sm py-1 border-b">
+                <span className="text-muted-foreground">DOB</span>
+                <span className="font-medium">{patient.dateOfBirth || "N/A"}</span>
+              </div>
+              <div className="flex justify-between text-sm py-1 border-b">
+                <span className="text-muted-foreground">Blood Group</span>
+                <span className="font-bold text-secondary">{patient.bloodGroup || "N/A"}</span>
+              </div>
+              <div className="flex justify-between text-sm py-1">
+                <span className="text-muted-foreground">Guardian</span>
+                <span className="font-medium">{patient.guardianName || "N/A"}</span>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-none shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2 text-primary">
+                <Phone className="h-5 w-5 text-secondary" /> Contact Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between text-sm py-1 border-b">
+                <span className="text-muted-foreground">Phone</span>
+                <span className="font-medium">{patient.contactNumber || "N/A"}</span>
+              </div>
+              <div className="space-y-1 py-1">
+                <span className="text-sm text-muted-foreground flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> Address
+                </span>
+                <p className="text-sm font-medium">{patient.address || "N/A"}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-4 pt-4">
           <h3 className="text-xl font-bold text-primary flex items-center gap-2">
             <Pill className="h-5 w-5 text-secondary" />
             Current Medication List

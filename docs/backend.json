@@ -65,6 +65,18 @@
           "type": "string",
           "description": "The primary contact number for the patient."
         },
+        "address": {
+          "type": "string",
+          "description": "The residential address of the patient."
+        },
+        "guardianName": {
+          "type": "string",
+          "description": "The name of the patient's legal guardian or primary caregiver."
+        },
+        "bloodGroup": {
+          "type": "string",
+          "description": "The blood group of the patient (e.g., A+, O-)."
+        },
         "emergencyContactName": {
           "type": "string",
           "description": "The name of an emergency contact person for the patient."

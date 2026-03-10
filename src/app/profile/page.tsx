@@ -1,10 +1,11 @@
+
 "use client"
 
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Mail, Phone, ShieldCheck, Loader2, Pill, Clock, Hash, Calendar } from "lucide-react"
+import { Mail, Phone, ShieldCheck, Loader2, Pill, Clock, Hash, Calendar, MapPin, User as UserIcon, Droplets } from "lucide-react"
 import { doc, collection, query, where } from "firebase/firestore"
 import { useEffect, useState } from "react"
 
@@ -23,7 +24,7 @@ export default function ProfilePage() {
   const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile, isLoading: isHiLoading } = useDoc(hiRef)
 
-  // Determine target patient ID: only compute if user is authenticated to prevent early fetch errors
+  // Determine target patient ID
   const targetPatientId = user ? (hiProfile ? null : (patientSessionId || user.uid)) : null
 
   // Fetch patient profile if applicable
@@ -68,7 +69,7 @@ export default function ProfilePage() {
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6 pb-12">
         {/* Profile Header Card */}
         <Card className="border-none shadow-sm bg-white overflow-hidden rounded-3xl">
           <div className="h-32 bg-primary relative">
@@ -100,32 +101,38 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Info Grid */}
+        {/* Detailed Info Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card className="border-none shadow-sm bg-white rounded-3xl">
             <CardHeader>
               <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
-                <Mail className="h-5 w-5 text-secondary" />
-                Contact Details
+                <UserIcon className="h-5 w-5 text-secondary" />
+                Personal Information
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
-                <span className="text-sm text-muted-foreground">Primary Contact</span>
-                <span className="font-medium text-primary text-sm truncate max-w-[200px]">
-                  {hiProfile?.email || (patientProfile ? `patient_${patientProfile.id}@mediremind.com` : 'N/A')}
-                </span>
-              </div>
-              {!isHI && patientProfile?.contactNumber && (
-                <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
-                  <span className="text-sm text-muted-foreground">Phone</span>
-                  <span className="font-medium text-primary">{patientProfile.contactNumber}</span>
-                </div>
+              {!isHI && (
+                <>
+                  <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
+                    <span className="text-sm text-muted-foreground">Date of Birth</span>
+                    <span className="font-medium text-primary">{patientProfile?.dateOfBirth || "N/A"}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
+                    <span className="text-sm text-muted-foreground">Blood Group</span>
+                    <span className="font-bold text-secondary flex items-center gap-1">
+                      <Droplets className="h-4 w-4" /> {patientProfile?.bloodGroup || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
+                    <span className="text-sm text-muted-foreground">Guardian</span>
+                    <span className="font-medium text-primary">{patientProfile?.guardianName || "N/A"}</span>
+                  </div>
+                </>
               )}
-              {!isHI && patientProfile?.dateRegistered && (
+              {isHI && (
                 <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
-                  <span className="text-sm text-muted-foreground">Registered On</span>
-                  <span className="font-medium text-primary">{new Date(patientProfile.dateRegistered).toLocaleDateString()}</span>
+                  <span className="text-sm text-muted-foreground">Email</span>
+                  <span className="font-medium text-primary">{hiProfile?.email}</span>
                 </div>
               )}
             </CardContent>
@@ -134,19 +141,29 @@ export default function ProfilePage() {
           <Card className="border-none shadow-sm bg-white rounded-3xl">
             <CardHeader>
               <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-secondary" />
-                Account Overview
+                <Phone className="h-5 w-5 text-secondary" />
+                Contact Information
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
-                <span className="text-sm text-muted-foreground">Access Level</span>
-                <span className="font-bold text-primary">{isHI ? "Administrative" : "Patient Restricted"}</span>
-              </div>
               {!isHI && (
+                <>
+                  <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
+                    <span className="text-sm text-muted-foreground">Primary Phone</span>
+                    <span className="font-medium text-primary">{patientProfile?.contactNumber || "N/A"}</span>
+                  </div>
+                  <div className="p-3 bg-muted/20 rounded-xl space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <MapPin className="h-4 w-4" /> Address
+                    </div>
+                    <p className="text-sm font-medium text-primary">{patientProfile?.address || "No address provided"}</p>
+                  </div>
+                </>
+              )}
+              {isHI && (
                 <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
-                  <span className="text-sm text-muted-foreground">Medications Scheduled</span>
-                  <span className="font-bold text-secondary bg-secondary/10 px-3 py-0.5 rounded-full">{meds?.length || 0}</span>
+                  <span className="text-sm text-muted-foreground">Account Status</span>
+                  <span className="font-bold text-secondary">Verified Staff</span>
                 </div>
               )}
             </CardContent>
@@ -161,7 +178,7 @@ export default function ProfilePage() {
                 <Pill className="h-6 w-6 text-secondary" />
                 Your Prescription Details
               </CardTitle>
-              <CardDescription>All medications listed below were added and verified by hospital staff.</CardDescription>
+              <CardDescription>All medications listed below were added and verified by your hospital incharge.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {(!meds || meds.length === 0) ? (
