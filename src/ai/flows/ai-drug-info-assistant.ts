@@ -32,8 +32,7 @@ const aiDrugInfoAssistantPrompt = ai.definePrompt({
   input: {schema: AIDrugInfoAssistantInputSchema},
   output: {schema: AIDrugInfoAssistantOutputSchema},
   config: {
-    // Medical information often triggers safety filters. 
-    // Setting thresholds to BLOCK_NONE for this informative prototype.
+    // Broadest safety settings for this informative prototype
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
@@ -51,21 +50,25 @@ const aiDrugInfoAssistantPrompt = ai.definePrompt({
         category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
         threshold: 'BLOCK_NONE',
       },
+      {
+        category: 'HARM_CATEGORY_CIVIC_INTEGRITY',
+        threshold: 'BLOCK_NONE',
+      },
     ],
   },
-  prompt: `You are a professional medical information assistant. 
+  prompt: `You are a professional pharmacological data assistant. 
 
-Your task is to provide brief, general factual information about the medication: "{{{medicineName}}}".
+Your task is to provide brief, general factual information about the chemical compound or medication: "{{{medicineName}}}".
 
 Guidelines:
-1. Be concise. The response MUST be between 2 and 4 sentences.
-2. Focus on the primary medical purpose of the drug and what it is commonly used to treat.
-3. Handle both generic names and common brand names (e.g., Dolo 650, Tylenol, Advil). If a brand name is provided, identify the generic active ingredient (e.g., Paracetamol for Dolo 650) and explain its use.
-4. Mention the class of drug if applicable (e.g., "It is an analgesic and antipyretic used to relieve pain and reduce fever").
-5. Maintain a neutral, factual, and informative tone.
-6. If you do not recognize the medicine name, politely state that you could not find verified information.
+1. Provide a concise summary (2-4 sentences).
+2. Focus on the primary use, the class of medication, and its general mechanism of action.
+3. If it is a brand name (e.g., Dolo 650, Tylenol), identify the active ingredient (e.g., Paracetamol, Acetaminophen) and explain its use.
+4. Maintain a factual, encyclopedia-like tone.
+5. Do NOT provide specific medical advice, personalized diagnosis, or prescription instructions.
+6. If the input is not a recognized medicine, politely state that you could not find verified data for that entry.
 
-Medicine Name: {{{medicineName}}}`,
+Medicine/Compound: {{{medicineName}}}`,
 });
 
 export async function getDrugInformation(
@@ -75,12 +78,12 @@ export async function getDrugInformation(
     const {output} = await aiDrugInfoAssistantPrompt(input);
     
     if (!output || !output.info) {
-      return { info: "I'm sorry, I couldn't find specific information for that medicine. Please check the spelling or consult a healthcare professional." };
+      return { info: "I'm sorry, I couldn't retrieve specific data for that medicine. Please check the spelling or try searching for its generic name (e.g., Paracetamol)." };
     }
     
     return output;
   } catch (e) {
     console.error("AI Flow Execution Error:", e);
-    return { info: "I encountered an error while consulting the medical database. This can happen due to service limitations or strict safety filters. Please try again with a generic name (e.g., Paracetamol)." };
+    return { info: "I encountered an error while consulting the database. This can happen due to service limitations or strict safety filters for certain medical terms. Please try again with a simple generic name like 'Paracetamol' or 'Ibuprofen'." };
   }
 }
