@@ -32,7 +32,6 @@ const aiDrugInfoAssistantPrompt = ai.definePrompt({
   input: {schema: AIDrugInfoAssistantInputSchema},
   output: {schema: AIDrugInfoAssistantOutputSchema},
   config: {
-    // Broadest safety settings for this informative prototype
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
@@ -56,19 +55,18 @@ const aiDrugInfoAssistantPrompt = ai.definePrompt({
       },
     ],
   },
-  prompt: `You are a professional pharmacological data assistant. 
+  prompt: `You are a pharmacological encyclopedia system. 
 
-Your task is to provide brief, general factual information about the chemical compound or medication: "{{{medicineName}}}".
+Your task is to provide a brief, factual, and objective 2-3 sentence summary of the chemical compound or pharmaceutical entry: "{{{medicineName}}}".
 
 Guidelines:
-1. Provide a concise summary (2-4 sentences).
-2. Focus on the primary use, the class of medication, and its general mechanism of action.
-3. If it is a brand name (e.g., Dolo 650, Tylenol), identify the active ingredient (e.g., Paracetamol, Acetaminophen) and explain its use.
-4. Maintain a factual, encyclopedia-like tone.
-5. Do NOT provide specific medical advice, personalized diagnosis, or prescription instructions.
-6. If the input is not a recognized medicine, politely state that you could not find verified data for that entry.
+1. Identify the drug class (e.g., NSAID, Biguanide, etc.) and its primary pharmacological action.
+2. If the input is a brand name (e.g., Dolo 650, Tylenol, Metformin brand), identify the active chemical ingredient (e.g., Paracetamol, Acetaminophen, etc.).
+3. Maintain a strictly academic, encyclopedia-like tone.
+4. Do NOT provide medical advice, diagnosis, or specific dosage instructions.
+5. If the input is not a recognized pharmaceutical entry, return "Data not available in the pharmacological database for this entry."
 
-Medicine/Compound: {{{medicineName}}}`,
+Entry: {{{medicineName}}}`,
 });
 
 export async function getDrugInformation(
@@ -78,12 +76,12 @@ export async function getDrugInformation(
     const {output} = await aiDrugInfoAssistantPrompt(input);
     
     if (!output || !output.info) {
-      return { info: "I'm sorry, I couldn't retrieve specific data for that medicine. Please check the spelling or try searching for its generic name (e.g., Paracetamol)." };
+      return { info: "I could not find specific pharmacological data for that entry. Please check the spelling or try a generic name like 'Paracetamol'." };
     }
     
     return output;
   } catch (e) {
     console.error("AI Flow Execution Error:", e);
-    return { info: "I encountered an error while consulting the database. This can happen due to service limitations or strict safety filters for certain medical terms. Please try again with a simple generic name like 'Paracetamol' or 'Ibuprofen'." };
+    return { info: "I encountered an error while consulting the database. This can happen with certain complex terms or due to service limitations. Please try again with a simple name like 'Aspirin' or 'Dolo 650'." };
   }
 }

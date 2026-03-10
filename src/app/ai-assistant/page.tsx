@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { BrainCircuit, Search, Loader2, Info, Sparkles } from "lucide-react"
 
-const SAMPLES = ["Dolo 650", "Ibuprofen", "Metformin", "Atorvastatin", "Amlodipine"]
+const SAMPLES = ["Dolo 650", "Paracetamol", "Metformin", "Ibuprofen", "Aspirin"]
 
 export default function AIAssistantPage() {
   const [query, setQuery] = useState("")
@@ -46,7 +46,7 @@ export default function AIAssistantPage() {
             AI Drug Info Assistant
           </h1>
           <p className="text-muted-foreground">
-            Enter a medication name to get a brief, factual summary of its uses and purpose.
+            Enter a medication name to get a factual, encyclopedic summary of its purpose.
           </p>
         </div>
 
@@ -68,7 +68,7 @@ export default function AIAssistantPage() {
             </form>
             
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mr-1">Quick Samples:</span>
+              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider mr-1">Try Samples:</span>
               {SAMPLES.map((sample) => (
                 <button
                   key={sample}
@@ -90,7 +90,7 @@ export default function AIAssistantPage() {
             <div className="p-4 bg-accent rounded-full">
               <BrainCircuit className="h-12 w-12 text-secondary animate-bounce" />
             </div>
-            <p className="text-primary font-bold">Consulting medical database...</p>
+            <p className="text-primary font-bold">Querying pharmacological database...</p>
           </div>
         )}
 
@@ -117,29 +117,6 @@ export default function AIAssistantPage() {
               </div>
             </ShadCardContent>
           </ShadCard>
-        )}
-
-        {!result && !loading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 bg-white rounded-3xl border border-muted shadow-sm flex items-start gap-4">
-              <div className="p-3 bg-secondary/10 rounded-2xl text-secondary">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-primary">Concise Answers</h4>
-                <p className="text-sm text-muted-foreground">Get 2-4 sentence summaries focusing on purpose and common uses.</p>
-              </div>
-            </div>
-            <div className="p-5 bg-white rounded-3xl border border-muted shadow-sm flex items-start gap-4">
-              <div className="p-3 bg-primary/10 rounded-2xl text-primary">
-                <BrainCircuit className="h-6 w-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-primary">Smart Search</h4>
-                <p className="text-sm text-muted-foreground">Works with generic names and common brand names like Dolo 650.</p>
-              </div>
-            </div>
-          </div>
         )}
       </div>
     </AppLayout>
