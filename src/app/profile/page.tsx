@@ -23,18 +23,18 @@ export default function ProfilePage() {
   const hiRef = useMemoFirebase(() => user ? doc(db, "hospitalIncharges", user.uid) : null, [user, db])
   const { data: hiProfile, isLoading: isHiLoading } = useDoc(hiRef)
 
-  // Determine target patient ID: use session ID if patient, otherwise fallback to user.uid
-  const targetPatientId = hiProfile ? null : (patientSessionId || user?.uid)
+  // Determine target patient ID: only compute if user is authenticated to prevent early fetch errors
+  const targetPatientId = user ? (hiProfile ? null : (patientSessionId || user.uid)) : null
 
   // Fetch patient profile if applicable
-  const patientRef = useMemoFirebase(() => (targetPatientId && db) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db])
+  const patientRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
   const { data: patientProfile, isLoading: isPatientLoading } = useDoc(patientRef)
 
   // Fetch medication schedules for the identified patient
   const medsQuery = useMemoFirebase(() => {
-    if (!targetPatientId || hiProfile || !db) return null
+    if (!targetPatientId || hiProfile || !db || !user) return null
     return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
-  }, [targetPatientId, hiProfile, db])
+  }, [targetPatientId, hiProfile, db, user])
   const { data: meds } = useCollection(medsQuery)
 
   if (isUserLoading || isHiLoading || isPatientLoading) {
@@ -113,7 +113,7 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between p-3 bg-muted/20 rounded-xl">
                 <span className="text-sm text-muted-foreground">Primary Contact</span>
                 <span className="font-medium text-primary text-sm truncate max-w-[200px]">
-                  {hiProfile?.email || `patient_${patientProfile?.id}@mediremind.com`}
+                  {hiProfile?.email || (patientProfile ? `patient_${patientProfile.id}@mediremind.com` : 'N/A')}
                 </span>
               </div>
               {!isHI && patientProfile?.contactNumber && (

@@ -25,7 +25,7 @@ export default function PatientDetailHI() {
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [editForm, setEditForm] = useState({ name: "", pictureUrl: "" })
 
-  const patientRef = useMemoFirebase(() => id ? doc(db, "patients", id as string) : null, [id, db])
+  const patientRef = useMemoFirebase(() => (id && user && db) ? doc(db, "patients", id as string) : null, [id, user, db])
   const { data: patient, isLoading: isPatientLoading } = useDoc(patientRef)
 
   useEffect(() => {
@@ -35,9 +35,9 @@ export default function PatientDetailHI() {
   }, [patient])
 
   const medsQuery = useMemoFirebase(() => {
-    if (!id || !db) return null
+    if (!id || !db || !user) return null
     return query(collection(db, "medicineSchedules"), where("patientId", "==", id))
-  }, [id, db])
+  }, [id, db, user])
   const { data: meds } = useCollection(medsQuery)
 
   const handleUpdateProfile = async () => {

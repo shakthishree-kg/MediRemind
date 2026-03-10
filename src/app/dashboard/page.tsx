@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -6,7 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { collection, query, where, doc, getDocs, deleteDoc } from "firebase/firestore"
-import { Pill, Clock, Plus, ArrowRight, Loader2, UserCircle, Hash, Volume2, Trash2, Zap, BellRing } from "lucide-react"
+import { Pill, Clock, Plus, ArrowRight, Loader2, UserCircle, Hash, Trash2, BellRing } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "@/hooks/use-toast"
@@ -31,19 +30,19 @@ export default function DashboardPage() {
   }, [user, hiProfile, db])
   const { data: managedPatients, isLoading: isPatientsLoading } = useCollection(patientsQuery)
 
-  const targetPatientId = hiProfile ? null : (patientSessionId || user?.uid)
+  // Ensure target ID is only computed if user is authenticated to prevent early fetch errors
+  const targetPatientId = user ? (hiProfile ? null : (patientSessionId || user.uid)) : null
   
-  const patientProfileRef = useMemoFirebase(() => (targetPatientId && db) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db])
+  const patientProfileRef = useMemoFirebase(() => (targetPatientId && db && user) ? doc(db, "patients", targetPatientId) : null, [targetPatientId, db, user])
   const { data: patientProfile, isLoading: isPatientProfileLoading } = useDoc(patientProfileRef)
 
   const medsQuery = useMemoFirebase(() => {
-    if (!targetPatientId || hiProfile || !db) return null
+    if (!targetPatientId || hiProfile || !db || !user) return null
     return query(collection(db, "medicineSchedules"), where("patientId", "==", targetPatientId))
-  }, [targetPatientId, hiProfile, db])
+  }, [targetPatientId, hiProfile, db, user])
   const { data: patientMeds } = useCollection(medsQuery)
 
   const handlePreviewAlert = () => {
-    // Trigger the demo event that NotificationManager is listening for
     window.dispatchEvent(new CustomEvent("mediremind-trigger-demo"))
   }
 
@@ -73,7 +72,6 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Preview Alert Button - Non-blocking demo */}
         <div className="flex justify-end gap-2">
           <Button 
             onClick={handlePreviewAlert} 
@@ -141,7 +139,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h1 className="text-3xl font-headline font-bold text-primary">Welcome, {patientProfile?.name || "Patient"}</h1>
-                  <p className="text-muted-foreground font-medium">Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId}</span></p>
+                  <p className="text-muted-foreground font-medium">Access ID: <span className="font-mono font-bold text-secondary">{targetPatientId || "..."}</span></p>
                 </div>
               </div>
             </div>
