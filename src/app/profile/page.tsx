@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from "@/firebase"
@@ -66,7 +65,7 @@ export default function ProfilePage() {
     return (
       <AppLayout>
         <div className="max-w-2xl mx-auto mt-20">
-          <Card className="border-none shadow-sm p-12 text-center text-muted-foreground bg-white rounded-3xl">
+          <Card className="border-none shadow-sm p-12 text-center text-muted-foreground bg-card rounded-3xl">
             <ShieldCheck className="h-12 w-12 mx-auto mb-4 opacity-20" />
             <p className="text-lg">No profile information found.</p>
             <p className="text-sm mt-2">Please ensure you are logged in correctly to view your details.</p>
@@ -81,9 +80,9 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="max-w-4xl mx-auto space-y-6 pb-12">
-        <Card className="border-none shadow-sm bg-white overflow-hidden rounded-3xl">
+        <Card className="border-none shadow-sm bg-card overflow-hidden rounded-3xl">
           <div className="h-32 bg-primary relative">
-            <div className="absolute -bottom-12 left-8 border-4 border-white rounded-full shadow-lg">
+            <div className="absolute -bottom-12 left-8 border-4 border-card rounded-full shadow-lg">
               <Avatar className="h-24 w-24">
                 <AvatarImage src={isHI ? `https://picsum.photos/seed/${user?.uid}/200` : patientProfile?.pictureUrl} data-ai-hint="profile avatar" />
                 <AvatarFallback className="text-2xl bg-secondary text-secondary-foreground font-bold">{initials}</AvatarFallback>
@@ -112,7 +111,7 @@ export default function ProfilePage() {
         </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="border-none shadow-sm bg-white rounded-3xl">
+          <Card className="border-none shadow-sm bg-card rounded-3xl">
             <CardHeader>
               <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
                 <UserIcon className="h-5 w-5 text-secondary" />
@@ -151,7 +150,7 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-sm bg-white rounded-3xl">
+          <Card className="border-none shadow-sm bg-card rounded-3xl">
             <CardHeader>
               <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
                 <Phone className="h-5 w-5 text-secondary" />
@@ -184,7 +183,7 @@ export default function ProfilePage() {
         </div>
 
         {!isHI && assignedIncharge && (
-          <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
+          <Card className="border-none shadow-sm bg-card rounded-3xl overflow-hidden">
             <CardHeader className="bg-secondary/5 border-b border-secondary/10">
               <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
                 <ShieldCheck className="h-6 w-6 text-secondary" />
@@ -211,7 +210,7 @@ export default function ProfilePage() {
         )}
 
         {!isHI && (
-          <Card className="border-none shadow-md bg-white rounded-3xl overflow-hidden">
+          <Card className="border-none shadow-md bg-card rounded-3xl overflow-hidden">
             <CardHeader className="bg-accent/30 border-b border-accent">
               <CardTitle className="text-xl text-primary font-headline flex items-center gap-2">
                 <Pill className="h-6 w-6 text-secondary" />
@@ -229,7 +228,7 @@ export default function ProfilePage() {
                 <div className="divide-y divide-muted/30">
                   {meds.map((med) => (
                     <div key={med.id} className="flex items-center p-6 hover:bg-accent/10 transition-colors group">
-                      <div className="h-12 w-12 rounded-xl bg-white shadow-sm flex items-center justify-center text-secondary mr-6 border group-hover:scale-110 transition-transform">
+                      <div className="h-12 w-12 rounded-xl bg-card shadow-sm flex items-center justify-center text-secondary mr-6 border group-hover:scale-110 transition-transform">
                         <Pill className="h-6 w-6" />
                       </div>
                       <div className="flex-1">

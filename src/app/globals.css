@@ -32,19 +32,19 @@
     --card-foreground: 200 10% 98%;
     --popover: 200 50% 8%;
     --popover-foreground: 200 10% 98%;
-    --primary: 198 61% 39%;
+    --primary: 198 70% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 164 56% 55%;
+    --secondary: 164 60% 60%;
     --secondary-foreground: 198 61% 10%;
     --muted: 200 30% 15%;
-    --muted-foreground: 200 10% 65%;
-    --accent: 164 56% 20%;
-    --accent-foreground: 164 56% 85%;
-    --destructive: 0 62.8% 30.6%;
+    --muted-foreground: 200 20% 70%;
+    --accent: 164 56% 15%;
+    --accent-foreground: 164 56% 90%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 200 30% 18%;
     --input: 200 30% 18%;
-    --ring: 198 61% 39%;
+    --ring: 198 70% 50%;
   }
 }
 

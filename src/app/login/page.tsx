@@ -158,8 +158,8 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-lg border-none overflow-hidden">
-        <CardHeader className="text-center bg-white dark:bg-card pb-8">
+      <Card className="w-full max-w-md shadow-lg border-none overflow-hidden bg-card">
+        <CardHeader className="text-center bg-card pb-8">
           <div className="flex justify-center mb-4"><div className="p-3 bg-primary rounded-2xl shadow-inner"><Pill className="h-8 w-8 text-white" /></div></div>
           <CardTitle className="text-3xl font-headline font-bold text-primary">MediRemind</CardTitle>
           <CardDescription>Secure Healthcare Portal</CardDescription>
@@ -186,7 +186,7 @@ export default function LoginPage() {
                     <Input placeholder="e.g. P-1001" value={patientIdInput} onChange={(e) => setPatientIdInput(e.target.value)} required autoComplete="off" className="pl-10 h-12 bg-muted/30 border-none" />
                   </div>
                 </div>
-                <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary shadow-sm">{loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Access My Schedule"}</Button>
+                <Button type="submit" disabled={loading} className="w-full h-12 text-lg mt-4 bg-primary text-primary-foreground shadow-sm">{loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Access My Schedule"}</Button>
               </form>
             </TabsContent>
             <TabsContent value="staff">

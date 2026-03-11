@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useMemoFirebase, useUser, useCollection, useDoc, useFirestore } from "@/firebase"
@@ -108,25 +107,25 @@ export default function DashboardPage() {
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {managedPatients?.map((p) => (
-                <Card key={p.id} className="border-none shadow-sm hover:shadow-md transition-all group overflow-hidden rounded-2xl">
+                <Card key={p.id} className="border-none shadow-sm hover:shadow-md transition-all group overflow-hidden rounded-2xl bg-card">
                   <CardHeader className="flex flex-row items-center gap-4 pb-4">
                     <div className="h-14 w-14 rounded-2xl overflow-hidden bg-muted flex items-center justify-center border shadow-sm">
                       {p.pictureUrl ? <img src={p.pictureUrl} alt={p.name} className="h-full w-full object-cover" /> : <UserCircle className="h-8 w-8 text-muted-foreground" />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <CardTitle className="text-lg truncate group-hover:text-secondary transition-colors">{p.name}</CardTitle>
+                      <CardTitle className="text-lg truncate group-hover:text-secondary transition-colors text-foreground">{p.name}</CardTitle>
                       <CardDescription className="font-mono text-xs">ID: {p.id}</CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent className="pt-2 bg-muted/20">
-                     <Button asChild variant="outline" size="sm" className="w-full bg-white hover:bg-secondary hover:text-white transition-all rounded-xl">
+                     <Button asChild variant="outline" size="sm" className="w-full bg-card hover:bg-secondary hover:text-white transition-all rounded-xl border-secondary/20">
                         <Link href={`/patients/${p.id}`}>Manage Schedule <ArrowRight className="ml-2 h-4 w-4" /></Link>
                      </Button>
                   </CardContent>
                 </Card>
               ))}
               {managedPatients?.length === 0 && (
-                <div className="col-span-full p-20 text-center text-muted-foreground border-2 border-dashed rounded-3xl">
+                <div className="col-span-full p-20 text-center text-muted-foreground border-2 border-dashed rounded-3xl bg-card/50">
                   <UserCircle className="h-12 w-12 mx-auto mb-4 opacity-20" />
                   <p>No patients registered yet. Click "Add New Patient" to get started.</p>
                 </div>
@@ -138,7 +137,7 @@ export default function DashboardPage() {
             <div className="flex flex-col lg:flex-row gap-6">
               <div className="flex-1 space-y-6">
                 <div className="flex items-center gap-4">
-                  <div className="h-24 w-24 rounded-3xl overflow-hidden bg-white shadow-md flex items-center justify-center p-1 border">
+                  <div className="h-24 w-24 rounded-3xl overflow-hidden bg-card shadow-md flex items-center justify-center p-1 border">
                       {patientProfile?.pictureUrl ? <img src={patientProfile.pictureUrl} alt={patientProfile.name} className="h-full w-full object-cover rounded-2xl" /> : <UserCircle className="h-16 w-16 text-primary" />}
                   </div>
                   <div>
@@ -151,7 +150,7 @@ export default function DashboardPage() {
 
                 <Card className="border-none shadow-sm bg-accent/30 rounded-3xl md:hidden">
                   <CardContent className="p-4 flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-2xl bg-white shadow-sm flex items-center justify-center border text-secondary">
+                    <div className="h-12 w-12 rounded-2xl bg-card shadow-sm flex items-center justify-center border text-secondary">
                       <ShieldCheck className="h-6 w-6" />
                     </div>
                     <div>
@@ -161,7 +160,7 @@ export default function DashboardPage() {
                   </CardContent>
                 </Card>
                 
-                <Card className="border-none shadow-md overflow-hidden bg-white rounded-3xl">
+                <Card className="border-none shadow-md overflow-hidden bg-card rounded-3xl">
                   <CardHeader className="bg-accent/50 border-b border-accent">
                     <CardTitle className="flex items-center gap-2 text-primary">
                       <Clock className="h-6 w-6 text-secondary" />
@@ -178,7 +177,7 @@ export default function DashboardPage() {
                       <div className="divide-y divide-muted/50">
                         {patientMeds.sort((a,b) => (a.scheduledTimes?.[0] || "").localeCompare(b.scheduledTimes?.[0] || "")).map((med) => (
                           <div key={med.id} className="flex items-center p-6 hover:bg-accent/30 transition-all group">
-                            <div className="h-14 w-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-secondary mr-6 group-hover:scale-110 transition-transform border">
+                            <div className="h-14 w-14 rounded-2xl bg-card shadow-sm flex items-center justify-center text-secondary mr-6 group-hover:scale-110 transition-transform border">
                               <Pill className="h-7 w-7" />
                             </div>
                             <div className="flex-1">
@@ -210,7 +209,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="hidden lg:block w-80 shrink-0">
-                <Card className="border-none shadow-md bg-white rounded-3xl sticky top-24">
+                <Card className="border-none shadow-md bg-card rounded-3xl sticky top-24">
                   <CardHeader className="pb-4">
                     <CardTitle className="text-lg text-primary flex items-center gap-2">
                       <ShieldCheck className="h-5 w-5 text-secondary" />
@@ -220,7 +219,7 @@ export default function DashboardPage() {
                   </CardHeader>
                   <CardContent className="space-y-6 pt-0">
                     <div className="flex flex-col items-center text-center py-4 bg-accent/20 rounded-2xl border border-secondary/10">
-                      <div className="h-20 w-20 rounded-full overflow-hidden bg-white shadow-sm border-2 border-secondary mb-3 flex items-center justify-center">
+                      <div className="h-20 w-20 rounded-full overflow-hidden bg-card shadow-sm border-2 border-secondary mb-3 flex items-center justify-center">
                          <UserCircle className="h-12 w-12 text-secondary" />
                       </div>
                       <h4 className="font-bold text-xl text-primary">{assignedIncharge?.name || "Staff Name"}</h4>
